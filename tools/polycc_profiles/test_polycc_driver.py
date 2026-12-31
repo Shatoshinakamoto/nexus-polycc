@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import unittest
+from pathlib import Path
 
 from polycc_driver import (
     detect_host_compilers,
@@ -12,6 +13,18 @@ from polycc_driver import (
     normalize_sarif,
     validate_profiles,
 )
+
+OS_GPU_PROFILES = Path(__file__).resolve().parents[2] / "profiles" / "os-gpu-profiles-v1.json"
+EXPECTED_OS_GPU_IDS = {
+    "os-kernel-freestanding",
+    "ue5-hlsl-shader",
+    "godot-gdscript",
+    "webgpu-wgsl",
+    "rocm-hip-tilelang",
+    "cuda-nvcc-ptx",
+    "asic-verilator-sv",
+    "formal-compcert-c",
+}
 
 
 class PolyccDriverTest(unittest.TestCase):
@@ -67,6 +80,34 @@ class PolyccDriverTest(unittest.TestCase):
         found = detect_host_compilers(doc)
         self.assertIn("python-production", found)
         self.assertIsNotNone(found["python-production"])
+
+    def test_os_gpu_profiles_invariants(self) -> None:
+        raw = OS_GPU_PROFILES.read_text(encoding="utf-8")
+        self.assertNotIn("ftlc", raw.lower())
+        os_gpu = json.loads(raw)
+        self.assertEqual(os_gpu["schema"], "nexus.polycc.profiles.v1")
+        self.assertEqual(os_gpu["project"], "nexus-polycc")
+        ids = {p["id"] for p in os_gpu["profiles"]}
+        self.assertEqual(ids, EXPECTED_OS_GPU_IDS)
+        base = load_profiles()
+        base_by_id = {p["id"]: p for p in base["profiles"]}
+        for p in os_gpu["profiles"]:
+            self.assertIs(p.get("experimental"), True, msg=p["id"])
+            self.assertIs(p.get("default_enabled"), False, msg=p["id"])
+            self.assertIs(p.get("dev_check_only"), True, msg=p["id"])
+            self.assertNotIn("production", p.get("roles", []), msg=p["id"])
+            for key in ("needs", "fails", "provide"):
+                self.assertIsInstance(p.get(key), list, msg=f"{p['id']}.{key}")
+                self.assertTrue(p[key], msg=f"{p['id']}.{key} must be non-empty")
+            fb = p.get("production_fallback_id")
+            self.assertIn(fb, base_by_id, msg=f"{p['id']} fallback {fb!r} missing")
+            self.assertFalse(base_by_id[fb].get("experimental"), msg=f"{p['id']} fallback {fb!r} experimental")
+        combined = {
+            "schema": base["schema"],
+            "project": base["project"],
+            "profiles": base["profiles"] + os_gpu["profiles"],
+        }
+        validate_profiles(combined)
 
 
 if __name__ == "__main__":
