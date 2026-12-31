@@ -1,3 +1,5 @@
+> **Fork & Trademark Notice (`Shatoshinakamoto/nexus-polycc`):** Public fork of [`rysana-os/ftlc`](https://github.com/rysana-os/ftlc) (MIT + runtime exception, Copyright (c) 2026 Rysana, Inc.), **renamed to respect Rysana, Inc.'s trademark on "FTLC"**. Explores a polyglot fast-check compiler architecture alongside [`Shatoshinakamoto/BloodV2`](https://github.com/Shatoshinakamoto/BloodV2) — see [docs/POLYCC-MASTER-PLAN.md](docs/POLYCC-MASTER-PLAN.md). **Dev-check only until each backend matches mature production compilers (`GCC`/`Clang`/`MSVC`/`rustc`).**
+
 # FTLC
 
 FTLC is a fast C23 and C++23 compiler with its own runtime and library.

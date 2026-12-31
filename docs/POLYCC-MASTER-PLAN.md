@@ -1,0 +1,64 @@
+# `nexus-polycc` — Polyglot Fast-Check Compiler Architecture Master Plan
+
+> **Trademark & Attribution Notice:** `nexus-polycc` is a public fork of [`rysana-os/ftlc`](https://github.com/rysana-os/ftlc) (**MIT License with runtime exception**, Copyright (c) 2026 Rysana, Inc.). **"FTLC" and its logo are trademarks of Rysana, Inc.** — renamed to `nexus-polycc` in direct compliance with Rysana's request (*"please give a modified version a different name"*). No affiliation or endorsement is implied.
+
+**Vision:** Apply `ftlc`'s single-process, zero-dependency, whole-program fast-check architecture (*headers parsed once, no intermediate object files during dev-check, compile-time plugins, clear JSON diagnostics*) across **every major compiler frontend, IR, binary object format, debug format, and runtime ABI** — giving LLMs and developers (OS/kernel, systems, web, game-dev, GPU/shader, HDL, and legacy) **sub-second inner-loop verification** alongside our sibling [`Shatoshinakamoto/BloodV2`](https://github.com/Shatoshinakamoto/BloodV2) (`BV2-IR v1`).
+
+> **Dual-Compiler Hard Rule (Safety & Honesty):** Fast-check compilers are **dev-check-only** until each target empirically proves correctness, memory safety, security-audit parity, and runtime speed against the mature production compiler (`Clang`/`GCC`/`MSVC`/`rustc`/`go`/`tsc`/`dotnet`). Never ship production binaries from an experimental backend!
+
+---
+
+## 1. Architecture: Shared Fast-Check Core + Pluggable Compiler Adapters
+
+```text
+Source (.c / .cpp / .ts / .bv2 / .rs / .go / .py / .wgsl / .sv / ...)
+   │
+   ▼
+Unified Front-End Driver & Whole-Program Parse Cache (`nexus-polycc`)
+   │   ├── Compile-time Plugin Hooks (`plugins/` pattern: SQL/schema/grammar -> checked IR)
+   │   ├── Single-Process Check Mode (`<250 ms` inner edit-check-fix + JSON diagnostics)
+   │   └── Living Edition / Flag Matrix (tracks GCC/Clang/MSVC/C2y/C++26/Rust 2027/TS 6.x)
+   │
+   ▼
+Compiler-Format & IR Adapter Layer
+   ├── Native / C-Family: GCC, Clang/LLVM, MSVC (`cl.exe`/link), TCC, Zig CC, MinGW, Apple Clang
+   ├── Fast Codegen / Backends: QBE, Cranelift, LLVM IR, MLIR, CIRCT, direct x86-64/ARM64/RISC-V
+   ├── Managed / VM / Web: `rustc`, `go`/`gc`/`gccgo`, Roslyn/`dotnet`, `javac`/ECJ/GraalVM, `kotlinc`, `swiftc`, `ftlc/ts`, `tsc`/esbuild/swc/oxc, `wasm-ld`/`binaryen`
+   ├── Functional / Proof / Data: `ghc`, `ocamlc`, `elixir`/`erlc`, `scalac`, `julia`, `lean`, `coq`, `rattle`, `duckdb`/SQL
+   ├── GPU / Shaders / AI Kernels: `nvcc`, `hipcc`/ROCm, `sycl`/`dpcpp`, `dxc`, `glslang`, `naga`, `metal`, `SPIR-V`, `TileLang`, `Triton`
+   ├── Hardware / HDL / Bare-Metal: `verilator`, `yosys`, `ghdl`, `ld`/`lld`/`gold`, Multiboot2/UEFI/kernel `Kbuild`
+   └── Legacy / Mainframe: `gfortran`, `gnucobol`, `fpc` (Pascal), `gnat` (Ada/SPARK), `clisp`/`sbcl`
+   │
+   ▼
+Binary / Object / Debug / Package Format Matrix
+   ├── Object & Executable: ELF (32/64), PE/COFF (Win32/64), Mach-O (arm64/x86_64), Wasm/WASI, flat bare-metal bin
+   ├── Archives & Libraries: `.a`, `.so`, `.dll`/`.lib`, `.dylib`, `.rlib`, `.whl`, `.jar`, `.nupkg`, `.wasm`
+   ├── Debug & Metadata: DWARF v4/v5, CodeView/PDB, source maps, `compile_commands.json`, SARIF, SLSA provenance
+   └── Production Gate: Re-compile & sign release artifacts with mature host compiler!
+```
+
+---
+
+## 2. Roadmap Phases & Honest Status
+
+| Phase | Scope | Status |
+|---|---|---|
+| **Phase 0 (Done `2026-12-31`)** | Public fork `Shatoshinakamoto/nexus-polycc` (renamed from `ftlc-v2` respecting Rysana trademark), upstream remotes (`upstream-ftlc`, `upstream-blood`), `ftlc 0.5.10` base (`C23`, `C++23`, `ts/`, `plugins/`), this master plan. | **Done** |
+| **Phase 1 — Compatibility Matrix & Fast-Check CLI Wrapper** | Spec a declarative `compiler-profiles-v1.json` mapping GCC/Clang/MSVC flags, `compile_commands.json` ingestion, SARIF/JSON diagnostic normalization, and automatic fallback to production compiler for release slots. | `planned` |
+| **Phase 2 — Flag & Edition Drift Tracker** | Automated CI harness comparing `nexus-polycc` check results against `GCC`, `Clang`, `MSVC`, `rustc`, `go`, and `node`/`tsc` across current + next language editions (`C17/C23/C2y`, `C++20/23/26`). | `planned` |
+| **Phase 3 — `BV2-IR v1` Direct Bridge (`BloodV2`)** | Consume `BloodV2` `BV2-IR v1` directly inside a single process (zero subprocess spawn per file!) and emit verified native/Wasm/object targets. | `planned` |
+| **Phase 4 — Game, OS/Kernel & GPU Shader Profiles** | Dedicated profiles for OS/kernel freestanding builds (`-ffreestanding -nostdlib`), UE5/Godot shader checks (`HLSL`/`GLSL`/`WGSL`), and `TileLang`/ROCm portable GPU kernel checks. | `planned` |
+| **Phase 5 — Legacy & HDL Verification Profiles** | Adapter descriptors & diagnostic normalizers for `gfortran`, `gnucobol`, `gnat`, `verilator`, `ghdl` (inside hermetic `CCR-6` sandboxes!). | `planned` |
+
+---
+
+## 3. Syncing Upstreams
+
+```bash
+git remote add upstream-ftlc https://github.com/rysana-os/ftlc.git
+git remote add upstream-blood https://github.com/anomalyco/blood.git
+git fetch upstream-ftlc master
+git fetch upstream-blood dev
+```
+
+Preserve `LICENSE` verbatim (**MIT + runtime exception**, Copyright (c) 2026 Rysana, Inc., plus LLVM libc and Arm Optimized Routines Apache-2.0-with-LLVM-exception notices). Never ship `nexus-polycc` binaries labeled as `"FTLC"`.
