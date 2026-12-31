@@ -62,3 +62,16 @@ git fetch upstream-blood dev
 ```
 
 Preserve `LICENSE` verbatim (**MIT + runtime exception**, Copyright (c) 2026 Rysana, Inc., plus LLVM libc and Arm Optimized Routines Apache-2.0-with-LLVM-exception notices). Never ship `nexus-polycc` binaries labeled as `"FTLC"`.
+
+---
+
+## 4. Missed Compilers, Assemblers, Formal Verifiers & ML/ASIC Flows Addendum (`2026-12-31`)
+
+All entries below are `planned` adapter profiles (`default_enabled: false`, dev-check-only unless verified against a production toolchain):
+
+- **Formally Verified Compilers & Checkers:** **CompCert** (verified C), **CakeML** (verified ML), **Kani** (Rust), **CBMC** (C/C++), **SAW** (cryptographic proofs).
+- **Embedded, Microcontroller & Cross-Compilers:** **SDCC** (8051/Z80/STM8), **Keil / ARMCC**, **IAR**, **Cosmopolitan (`cosmocc`)** (Actually Portable Executable), **Emscripten**, **Cheerp**, **LCC**, **ACK** (Amsterdam Compiler Kit).
+- **HPC, Fortran & D Compilers:** **NVIDIA HPC SDK (`nvfortran`/`nvc++`)**, **LLVM Flang**, **DMD / LDC / GDC**.
+- **Assemblers:** **NASM**, **FASM**, **YASM**, **GNU `as` (`GAS`)**, **MASM (`ml64`)**.
+- **ML / Tensor / GPU Shader Compilers:** **Apache TVM**, **IREE**, **OpenXLA**, **ONNX Runtime**, **Glow**, **TensorRT-LLM**, **Slang (`slangc`)**.
+- **FPGA / ASIC / Synthesis Flows:** **Icarus Verilog (`iverilog`)**, **Nextpnr**, **OpenLANE / Sky130**.
