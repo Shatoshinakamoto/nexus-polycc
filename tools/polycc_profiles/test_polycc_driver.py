@@ -15,6 +15,7 @@ from polycc_driver import (
 )
 
 OS_GPU_PROFILES = Path(__file__).resolve().parents[2] / "profiles" / "os-gpu-profiles-v1.json"
+LEGACY_HDL_PROFILES = Path(__file__).resolve().parents[2] / "profiles" / "legacy-hdl-profiles-v1.json"
 EXPECTED_OS_GPU_IDS = {
     "os-kernel-freestanding",
     "ue5-hlsl-shader",
@@ -24,6 +25,18 @@ EXPECTED_OS_GPU_IDS = {
     "cuda-nvcc-ptx",
     "asic-verilator-sv",
     "formal-compcert-c",
+}
+EXPECTED_LEGACY_HDL_IDS = {
+    "gfortran-hpc",
+    "gnucobol-legacy",
+    "gnat-ada-spark",
+    "fpc-pascal",
+    "ghdl-vhdl",
+    "iverilog-sim",
+    "sdcc-embedded",
+    "nasm-x86_64",
+    "wasm-emscripten",
+    "cosmocc-ape",
 }
 
 
@@ -106,6 +119,35 @@ class PolyccDriverTest(unittest.TestCase):
             "schema": base["schema"],
             "project": base["project"],
             "profiles": base["profiles"] + os_gpu["profiles"],
+        }
+        validate_profiles(combined)
+
+    def test_legacy_hdl_profiles_invariants(self) -> None:
+        raw = LEGACY_HDL_PROFILES.read_text(encoding="utf-8")
+        self.assertNotIn("ftlc", raw.lower())
+        legacy_hdl = json.loads(raw)
+        self.assertEqual(legacy_hdl["schema"], "nexus.polycc.profiles.v1")
+        self.assertEqual(legacy_hdl["project"], "nexus-polycc")
+        ids = {p["id"] for p in legacy_hdl["profiles"]}
+        self.assertEqual(ids, EXPECTED_LEGACY_HDL_IDS)
+        base = load_profiles()
+        os_gpu = json.loads(OS_GPU_PROFILES.read_text(encoding="utf-8"))
+        base_by_id = {p["id"]: p for p in base["profiles"]}
+        for p in legacy_hdl["profiles"]:
+            self.assertIs(p.get("experimental"), True, msg=p["id"])
+            self.assertIs(p.get("default_enabled"), False, msg=p["id"])
+            self.assertIs(p.get("dev_check_only"), True, msg=p["id"])
+            self.assertNotIn("production", p.get("roles", []), msg=p["id"])
+            for key in ("needs", "fails", "provide"):
+                self.assertIsInstance(p.get(key), list, msg=f"{p['id']}.{key}")
+                self.assertTrue(p[key], msg=f"{p['id']}.{key} must be non-empty")
+            fb = p.get("production_fallback_id")
+            self.assertIn(fb, base_by_id, msg=f"{p['id']} fallback {fb!r} missing")
+            self.assertFalse(base_by_id[fb].get("experimental"), msg=f"{p['id']} fallback {fb!r} experimental")
+        combined = {
+            "schema": base["schema"],
+            "project": base["project"],
+            "profiles": base["profiles"] + os_gpu["profiles"] + legacy_hdl["profiles"],
         }
         validate_profiles(combined)
 
