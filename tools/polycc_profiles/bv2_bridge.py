@@ -16,7 +16,7 @@ from typing import Any
 
 from polycc_driver import load_profiles, normalize_sarif
 
-IDENT_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+IDENT_RE = re.compile(r"^[a-z][a-z0-9_]*\Z")
 
 
 def check_bv2_ir_in_process(doc: dict[str, Any], *, uri: str = "module.bv2.json", release_mode: bool = False) -> dict[str, Any]:
@@ -25,7 +25,7 @@ def check_bv2_ir_in_process(doc: dict[str, Any], *, uri: str = "module.bv2.json"
     if doc.get("schema") != "bloodv2.ir.v1":
         lines.append(f"{uri}:1:1: error: invalid schema (expected bloodv2.ir.v1)")
     mod = doc.get("module", "")
-    if not isinstance(mod, str) or not IDENT_RE.match(mod):
+    if not isinstance(mod, str) or not IDENT_RE.fullmatch(mod):
         lines.append(f"{uri}:1:1: error: invalid module identifier {mod!r}")
     funcs = doc.get("functions")
     if not isinstance(funcs, list) or not funcs:
@@ -33,7 +33,7 @@ def check_bv2_ir_in_process(doc: dict[str, Any], *, uri: str = "module.bv2.json"
     else:
         for idx, fn in enumerate(funcs, start=1):
             fname = fn.get("name", "")
-            if not isinstance(fname, str) or not IDENT_RE.match(fname):
+            if not isinstance(fname, str) or not IDENT_RE.fullmatch(fname):
                 lines.append(f"{uri}:{idx}:1: error: invalid function identifier {fname!r}")
             if fn.get("needs") not in ([], None):
                 lines.append(f"{uri}:{idx}:1: error: non-empty needs not permitted in pure v0.2 subset")

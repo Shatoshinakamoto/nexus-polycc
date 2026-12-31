@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from bv2_bridge import check_bv2_ir_in_process
+from bv2_bridge import IDENT_RE, check_bv2_ir_in_process
 
 
 class Bv2BridgeTest(unittest.TestCase):
@@ -31,6 +31,20 @@ class Bv2BridgeTest(unittest.TestCase):
         }
         res = check_bv2_ir_in_process(bad)["runs"][0]["results"]
         self.assertEqual(len(res), 3)
+
+    def test_trailing_newline_rejected_cwe93(self) -> None:
+        for bad in ("abc\n", "abc\r", "abc\r\n"):
+            self.assertIsNone(IDENT_RE.match(bad), msg=f"IDENT_RE.match accepted {bad!r}")
+            self.assertIsNone(IDENT_RE.fullmatch(bad), msg=f"IDENT_RE.fullmatch accepted {bad!r}")
+        bad_nl = {
+            "schema": "bloodv2.ir.v1",
+            "module": "abc\n",
+            "functions": [{"name": "fn_ok\n", "needs": [], "fails": [], "params": [], "return_type": "i64", "body": {"kind": "int", "value": 1}}],
+            "entry": {"function": "fn_ok\n", "args": []},
+        }
+        res = check_bv2_ir_in_process(bad_nl)["runs"][0]["results"]
+        self.assertEqual(len(res), 2)
+        self.assertTrue(all("invalid" in r["message"]["text"] for r in res))
 
 
 if __name__ == "__main__":

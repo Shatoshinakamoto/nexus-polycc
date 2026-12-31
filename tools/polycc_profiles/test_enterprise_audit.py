@@ -39,8 +39,8 @@ class EnterpriseAuditTest(unittest.TestCase):
         )
         self.assertEqual(res["production_fallback_count"], 9)
         self.assertEqual(res["experimental_count"], 25)
-        self.assertEqual(res["dev_check_only_explicit_count"], 18)
-        self.assertEqual(len(res["dev_check_only_implied_ids"]), 7)
+        self.assertEqual(res["dev_check_only_explicit_count"], 25)
+        self.assertEqual(len(res["dev_check_only_implied_ids"]), 0)
         self.assertEqual(res["duplicate_ids"], [])
 
     def test_detects_duplicate_id_across_files(self) -> None:

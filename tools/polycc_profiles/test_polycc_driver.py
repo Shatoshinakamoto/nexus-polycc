@@ -3,16 +3,25 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
 from polycc_driver import (
+    ALL_PROFILE_FILES,
+    MAX_ARGV,
+    MAX_ENTRIES,
+    MAX_TOKEN_LEN,
     detect_host_compilers,
     ingest_compile_commands,
+    load_all_profiles,
     load_profiles,
     normalize_sarif,
     validate_profiles,
 )
+
+DRIVER_SCRIPT = Path(__file__).resolve().parent / "polycc_driver.py"
 
 OS_GPU_PROFILES = Path(__file__).resolve().parents[2] / "profiles" / "os-gpu-profiles-v1.json"
 LEGACY_HDL_PROFILES = Path(__file__).resolve().parents[2] / "profiles" / "legacy-hdl-profiles-v1.json"
@@ -153,6 +162,60 @@ class PolyccDriverTest(unittest.TestCase):
             "profiles": base["profiles"] + os_gpu["profiles"] + legacy_hdl["profiles"],
         }
         validate_profiles(combined)
+
+    def test_directory_validation_and_cwe400_bounds(self) -> None:
+        for ok_dir in ("", "/work", "C:\\work"):
+            res = ingest_compile_commands([{"directory": ok_dir, "file": "src/main.c", "arguments": ["clang", "src/main.c"]}])
+            self.assertEqual(res[0]["directory"], ok_dir)
+
+        for bad_dir in ("../escape", "/work/../secret", "/work; rm -rf /", "/work\n", 123, None, ["/work"]):
+            with self.assertRaises(ValueError, msg=f"bad directory={bad_dir!r}"):
+                ingest_compile_commands([{"directory": bad_dir, "file": "src/main.c", "arguments": ["clang", "src/main.c"]}])
+
+        # Boundary accepted for MAX_TOKEN_LEN and MAX_ARGV
+        ok_tok = "A" * MAX_TOKEN_LEN
+        res = ingest_compile_commands([{"directory": "/work", "file": "src/main.c", "arguments": ["clang", ok_tok]}])
+        self.assertEqual(len(res[0]["argv"][1]), MAX_TOKEN_LEN)
+
+        ok_argv = ["clang"] + ["-Wall"] * (MAX_ARGV - 1)
+        res = ingest_compile_commands([{"directory": "/work", "file": "src/main.c", "arguments": ok_argv}])
+        self.assertEqual(len(res[0]["argv"]), MAX_ARGV)
+
+        # Exceeding CWE-400 bounds must fail closed with ValueError
+        with self.assertRaises(ValueError):
+            ingest_compile_commands([{"directory": "/work", "file": "src/main.c", "arguments": ["clang", "A" * (MAX_TOKEN_LEN + 1)]}])
+        with self.assertRaises(ValueError):
+            ingest_compile_commands([{"directory": "/work", "file": "src/main.c", "arguments": ["clang"] + ["-Wall"] * MAX_ARGV}])
+        too_many_entries = [{"directory": "/work", "file": "src/main.c", "arguments": ["clang", "src/main.c"]}] * (MAX_ENTRIES + 1)
+        with self.assertRaises(ValueError):
+            ingest_compile_commands(too_many_entries)
+        with self.assertRaises(ValueError):
+            ingest_compile_commands("not_a_list")  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            ingest_compile_commands(["not_a_dict"])  # type: ignore[list-item]
+        with self.assertRaises(ValueError):
+            ingest_compile_commands([{"directory": "/work", "file": "src/main.c", "arguments": "clang src/main.c"}])
+
+    def test_validate_all_profiles_cli_and_explicit_dev_check_only(self) -> None:
+        base = load_profiles()
+        exp_profiles = [p for p in base["profiles"] if p.get("experimental")]
+        self.assertEqual(len(exp_profiles), 7)
+        for p in exp_profiles:
+            self.assertIs(p.get("dev_check_only"), True, msg=p["id"])
+            self.assertEqual(p.get("roles"), ["dev-check"], msg=p["id"])
+
+        merged = load_all_profiles()
+        self.assertEqual(len(merged["profiles"]), 34)
+
+        proc = subprocess.run(
+            [sys.executable, "-B", str(DRIVER_SCRIPT), "validate-profiles", "--all-profiles"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr or proc.stdout)
+        payload = json.loads(proc.stdout)
+        self.assertEqual(payload, {"ok": True, "files": len(ALL_PROFILE_FILES), "profiles": 34})
 
 
 if __name__ == "__main__":

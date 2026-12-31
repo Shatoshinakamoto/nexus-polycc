@@ -36,7 +36,7 @@ from pathlib import Path
 from typing import Any
 
 from bv2_bridge import check_bv2_ir_in_process
-from polycc_driver import ingest_compile_commands, normalize_sarif, validate_profiles
+from polycc_driver import MAX_TOKEN_LEN, ingest_compile_commands, normalize_sarif, validate_profiles
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 PROFILE_REL_PATHS = (
@@ -440,10 +440,15 @@ def run_deterministic_fuzz(seed: int = DEFAULT_FUZZ_SEED, count: int = DEFAULT_F
     except ValueError:
         benign_controls_ok = False
 
-    # Linear-time probe on valid-charset long token to confirm no regex ReDoS.
+    # Linear-time probe on valid-charset max-length token to confirm no regex ReDoS, plus cap check.
     probe_start = time.perf_counter()
-    ingest_compile_commands([{"directory": "/work", "file": "src/main.c", "arguments": ["clang", "A" * 8192]}])
+    ingest_compile_commands([{"directory": "/work", "file": "src/main.c", "arguments": ["clang", "A" * MAX_TOKEN_LEN]}])
     redos_probe_ms = round((time.perf_counter() - probe_start) * 1000.0, 3)
+    oversized_rejected = False
+    try:
+        ingest_compile_commands([{"directory": "/work", "file": "src/main.c", "arguments": ["clang", "A" * (MAX_TOKEN_LEN + 1)]}])
+    except ValueError:
+        oversized_rejected = True
 
     duration_ms = round((time.perf_counter() - t0) * 1000.0, 3)
     ok = (
@@ -451,6 +456,7 @@ def run_deterministic_fuzz(seed: int = DEFAULT_FUZZ_SEED, count: int = DEFAULT_F
         and not slipped
         and not unexpected_errors
         and benign_controls_ok
+        and oversized_rejected
         and redos_probe_ms < WARM_SLA_TARGET_MS
     )
     return {
@@ -461,12 +467,10 @@ def run_deterministic_fuzz(seed: int = DEFAULT_FUZZ_SEED, count: int = DEFAULT_F
         "slipped_cases": slipped,
         "unexpected_errors": unexpected_errors,
         "benign_controls_ok": benign_controls_ok,
+        "oversized_token_rejected": oversized_rejected,
         "categories": categories,
         "cwe400_redos_probe_ms": redos_probe_ms,
-        "hardening_backlog": [
-            "validate entry['directory'] against traversal and shell metacharacters (v0.2)",
-            "add explicit max token/argv/entry count bounds for CWE-400 hardening (v0.2)",
-        ],
+        "hardening_backlog": [],
         "duration_ms": duration_ms,
     }
 

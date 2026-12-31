@@ -19,6 +19,14 @@ from pathlib import Path
 from typing import Any
 
 DEFAULT_PROFILES = Path(__file__).resolve().parents[2] / "profiles" / "compiler-profiles-v1.json"
+ALL_PROFILE_FILES = (
+    DEFAULT_PROFILES,
+    Path(__file__).resolve().parents[2] / "profiles" / "os-gpu-profiles-v1.json",
+    Path(__file__).resolve().parents[2] / "profiles" / "legacy-hdl-profiles-v1.json",
+)
+MAX_ENTRIES = 10_000
+MAX_ARGV = 512
+MAX_TOKEN_LEN = 4096
 DIAG_RE = re.compile(
     r"^(?P<file>(?:[A-Za-z]:)?[^:\r\n]+):(?P<line>\d+)(?::(?P<col>\d+))?:\s*(?P<sev>fatal error|error|warning|note|info):\s*(?P<msg>.+)$",
     re.IGNORECASE,
@@ -38,6 +46,27 @@ def load_profiles(path: Path = DEFAULT_PROFILES) -> dict[str, Any]:
     doc = json.loads(path.read_text(encoding="utf-8"))
     validate_profiles(doc)
     return doc
+
+
+def load_all_profiles(paths: tuple[Path, ...] = ALL_PROFILE_FILES) -> dict[str, Any]:
+    combined: list[dict[str, Any]] = []
+    for path in paths:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if doc.get("schema") != "nexus.polycc.profiles.v1":
+            raise ValueError(f"{path.name}: schema must be 'nexus.polycc.profiles.v1'")
+        if doc.get("project") != "nexus-polycc":
+            raise ValueError(f"{path.name}: project must be 'nexus-polycc' (never trademarked upstream name)")
+        entries = doc.get("profiles")
+        if not isinstance(entries, list) or not entries:
+            raise ValueError(f"{path.name}: profiles must be a non-empty list")
+        combined.extend(entries)
+    merged = {
+        "schema": "nexus.polycc.profiles.v1",
+        "project": "nexus-polycc",
+        "profiles": combined,
+    }
+    validate_profiles(merged)
+    return merged
 
 
 def validate_profiles(doc: dict[str, Any]) -> None:
@@ -96,6 +125,8 @@ def _classify_compiler(argv0: str) -> str:
 
 
 def _is_safe_token(tok: str) -> bool:
+    if len(tok) > MAX_TOKEN_LEN:
+        return False
     if "\x00" in tok or any(ch in tok for ch in (";", "|", "&", "`", "$", "\n", "\r")):
         return False
     parts = tok.replace("\\", "/").split("/")
@@ -109,9 +140,17 @@ def _is_safe_token(tok: str) -> bool:
 def ingest_compile_commands(entries: list[dict[str, Any]], mode: str = "dev-check") -> list[dict[str, Any]]:
     if mode not in ("dev-check", "production"):
         raise ValueError(f"invalid mode: {mode!r}")
+    if not isinstance(entries, list):
+        raise ValueError("compile_commands must be a list")
+    if len(entries) > MAX_ENTRIES:
+        raise ValueError(f"compile_commands exceeds MAX_ENTRIES ({MAX_ENTRIES})")
     out: list[dict[str, Any]] = []
     for idx, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise ValueError(f"compile_commands[{idx}] must be an object")
         if "arguments" in entry:
+            if not isinstance(entry["arguments"], list):
+                raise ValueError(f"compile_commands[{idx}] arguments must be a list")
             argv = list(entry["arguments"])
         elif "command" in entry and isinstance(entry["command"], str):
             argv = shlex.split(entry["command"], posix=False)
@@ -119,12 +158,19 @@ def ingest_compile_commands(entries: list[dict[str, Any]], mode: str = "dev-chec
             raise ValueError(f"compile_commands[{idx}] missing arguments/command")
         if not argv:
             raise ValueError(f"compile_commands[{idx}] empty argv")
+        if len(argv) > MAX_ARGV:
+            raise ValueError(f"compile_commands[{idx}] exceeds MAX_ARGV ({MAX_ARGV})")
         for tok in argv:
             if not isinstance(tok, str) or not _is_safe_token(tok):
                 raise ValueError(f"compile_commands[{idx}] rejected unsafe token: {tok!r}")
         src = entry.get("file", "")
         if not isinstance(src, str) or not _is_safe_token(src):
             raise ValueError(f"compile_commands[{idx}] rejected unsafe file: {src!r}")
+        directory = entry.get("directory", "")
+        if not isinstance(directory, str):
+            raise ValueError(f"compile_commands[{idx}] directory must be a string")
+        if directory and not _is_safe_token(directory):
+            raise ValueError(f"compile_commands[{idx}] rejected unsafe directory: {directory!r}")
         prod_id = _classify_compiler(argv[0])
         is_release = any(a in ("-O2", "-O3", "/O2", "-DNDEBUG") for a in argv[1:])
         selected_profile = prod_id if (mode == "production" or is_release) else "polycc-fastcheck-c"
@@ -132,7 +178,7 @@ def ingest_compile_commands(entries: list[dict[str, Any]], mode: str = "dev-chec
         out.append({
             "index": idx,
             "file": src,
-            "directory": entry.get("directory", ""),
+            "directory": directory,
             "detected_production_profile": prod_id,
             "selected_profile": selected_profile,
             "dev_check_only": not fallback_used,
@@ -179,7 +225,8 @@ def normalize_sarif(raw_text: str, tool_name: str = "nexus-polycc") -> dict[str,
 def main() -> int:
     ap = argparse.ArgumentParser(description="nexus-polycc Phase 1 profile & SARIF driver")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    sub.add_parser("validate-profiles")
+    p_vp = sub.add_parser("validate-profiles")
+    p_vp.add_argument("--all-profiles", action="store_true", help="Validate all 3 profile JSON files together")
     sub.add_parser("detect-host")
     p_cc = sub.add_parser("ingest-compile-commands")
     p_cc.add_argument("input", type=Path)
@@ -189,8 +236,12 @@ def main() -> int:
     args = ap.parse_args()
 
     if args.cmd == "validate-profiles":
-        doc = load_profiles()
-        print(json.dumps({"ok": True, "profiles": len(doc["profiles"])}))
+        if args.all_profiles:
+            doc = load_all_profiles()
+            print(json.dumps({"ok": True, "files": len(ALL_PROFILE_FILES), "profiles": len(doc["profiles"])}))
+        else:
+            doc = load_profiles()
+            print(json.dumps({"ok": True, "profiles": len(doc["profiles"])}))
     elif args.cmd == "detect-host":
         doc = load_profiles()
         print(json.dumps(detect_host_compilers(doc), indent=2))
