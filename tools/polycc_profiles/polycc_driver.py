@@ -24,6 +24,7 @@ DIAG_RE = re.compile(
     re.IGNORECASE,
 )
 SAFE_FLAG_RE = re.compile(r"^[A-Za-z0-9_./:=+,\-\\]+$")
+TRAVERSAL_RE = re.compile(r"(?:^|[/\\=:]|[/-][A-Za-z]+)\.\.(?:$|[/\\])")
 SEVERITY_MAP = {
     "fatal error": "error",
     "error": "error",
@@ -99,6 +100,8 @@ def _is_safe_token(tok: str) -> bool:
         return False
     parts = tok.replace("\\", "/").split("/")
     if ".." in parts:
+        return False
+    if ".." in tok and TRAVERSAL_RE.search(tok):
         return False
     return bool(SAFE_FLAG_RE.match(tok))
 

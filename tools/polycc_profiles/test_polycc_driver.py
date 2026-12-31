@@ -69,6 +69,9 @@ class PolyccDriverTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             ingest_compile_commands([{"file": "../secret.c", "arguments": ["clang", "../secret.c"]}])
+        for bad_arg in ("-I../include", "-o..\\pwn.o", "--sysroot=../root", "/Fo..\\pwn.obj", "C:..\\secret.c"):
+            with self.assertRaises(ValueError, msg=bad_arg):
+                ingest_compile_commands([{"file": "a.c", "arguments": ["clang", bad_arg, "a.c"]}])
         with self.assertRaises(ValueError):
             ingest_compile_commands([{"file": "a.c", "arguments": ["clang", "a.c; rm -rf /"]}])
 
