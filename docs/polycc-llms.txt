@@ -1,0 +1,12 @@
+# nexus-polycc offline llms.txt
+
+> Modified fork of `rysana-os/ftlc` (MIT with runtime exception). "FTLC" is a trademark of Rysana, Inc.; this project is `nexus-polycc`.
+
+- Role: Single-process polyglot fast-check compiler driver (dev-check-only until verified parity).
+- Profiles: `profiles/compiler-profiles-v1.json` (16 compiler profiles: GCC, Clang, MSVC, rustc, Go, .NET, javac, Node/TS, Python, Zig, QBE, Cranelift, NVCC, Verilator, BloodV2).
+- CLI: `python tools/polycc_profiles/polycc_driver.py {validate-profiles,detect-host,ingest-compile-commands,normalize-sarif}`
+- Capabilities:
+  - `needs`: `["fs.read"]` (driver validation & SARIF normalization)
+  - `fails`: `["unsafe_token", "experimental_default_enabled", "trademark_mismatch"]`
+  - `provide`: `["profiles.validate", "compile_commands.ingest", "sarif.2.1.0.normalize"]`
+- Hard rule: Never ship production binaries from experimental/fast-check profiles; always fall back to `production_fallback_id`.
