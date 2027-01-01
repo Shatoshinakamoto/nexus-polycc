@@ -35,6 +35,67 @@ DIAG_RE = re.compile(
 SAFE_FLAG_RE = re.compile(r"^[A-Za-z0-9_./:=+,\-\\]+\Z")
 TRAVERSAL_RE = re.compile(r"(?:^|[/\\=:]|[/-][A-Za-z]+)\.\.(?:$|[/\\])")
 _RELEASE_FLAGS = frozenset(("-O2", "-O3", "/O2", "-DNDEBUG"))
+_EXTENDED_RELEASE_FLAGS = _RELEASE_FLAGS | frozenset(("--release", "-Ofast", "-Os", "-Oz"))
+MAX_SCAN_BYTES = 1_048_576
+MAX_SCAN_NESTING = 128
+MAX_OPS_PER_BYTE = 8
+MAX_PATTERN_LEN = 256
+MAX_PATTERN_DEPTH = 16
+_CUDA_ARCH_RE = re.compile(r"^sm_\d{2,3}[a-z]?\Z")
+_CUDA_GENCODE_RE = re.compile(r"^arch=compute_\d{2,3},code=(?:sm|compute)_\d{2,3}[a-z]?\Z")
+
+SYNC_060_DEV_CHECK_PROFILES: tuple[dict[str, Any], ...] = (
+    {
+        "id": "cuda-dev-check",
+        "family": "cuda-dev-check",
+        "roles": ["dev-check"],
+        "experimental": True,
+        "default_enabled": False,
+        "dev_check_only": True,
+        "production_fallback_id": "clang-production",
+        "production_compiler_required": "nvcc",
+        "release_eligible": False,
+        "binary_names": ["nexus-polycc", "clang"],
+        "flag_map": {
+            "std_c": "-std=c++20",
+            "warn_all": "-Wall -Wextra",
+            "freestanding": "",
+            "syntax_only": "-fsyntax-only",
+            "nvcc_arch": "--cuda-gpu-arch=",
+            "nvcc_relaxed_constexpr": "--cuda-relaxed-constexpr-check",
+        },
+        "object_formats": ["none-check-only"],
+        "debug_formats": ["sarif-2.1.0", "json"],
+        "needs": ["fs.read"],
+        "fails": ["syntax_error", "kernel_error", "release_build_refused"],
+        "provide": ["check.gpu.cuda.fast", "map.nvcc.flags"],
+    },
+    {
+        "id": "openmp-c-cpp",
+        "family": "openmp",
+        "roles": ["dev-check"],
+        "experimental": True,
+        "default_enabled": False,
+        "dev_check_only": True,
+        "production_fallback_id": "clang-production",
+        "production_compiler_required": "clang",
+        "release_eligible": False,
+        "binary_names": ["nexus-polycc", "clang", "gcc"],
+        "flag_map": {
+            "std_c": "-std=c23",
+            "warn_all": "-Wall -Wextra -fopenmp",
+            "freestanding": "",
+            "syntax_only": "-fsyntax-only",
+            "openmp": "-fopenmp",
+        },
+        "object_formats": ["none-check-only"],
+        "debug_formats": ["sarif-2.1.0", "json"],
+        "needs": ["fs.read"],
+        "fails": ["syntax_error", "omp_clause_error", "release_build_refused"],
+        "provide": ["check.c.openmp", "check.cpp.openmp"],
+    },
+)
+SYNC_060_BY_ID: dict[str, dict[str, Any]] = {p["id"]: p for p in SYNC_060_DEV_CHECK_PROFILES}
 SEVERITY_MAP = {
     "fatal error": "error",
     "error": "error",
@@ -176,6 +237,391 @@ def resolve_profile_for_family(
     }
 
 
+def load_all_profiles_with_060(paths: tuple[Path, ...] = ALL_PROFILE_FILES) -> dict[str, Any]:
+    """Load the 34 base JSON profiles plus the 2 clean-room 0.6.0 dev-check-only profiles."""
+    base = load_all_profiles(paths)
+    merged = {
+        "schema": "nexus.polycc.profiles.v1",
+        "project": "nexus-polycc",
+        "profiles": list(base["profiles"]) + [json.loads(json.dumps(p)) for p in SYNC_060_DEV_CHECK_PROFILES],
+    }
+    validate_profiles(merged)
+    return merged
+
+
+def get_sync_060_profile(profile_id: str) -> dict[str, Any]:
+    if profile_id not in SYNC_060_BY_ID:
+        raise ValueError(f"unknown 0.6.0 dev-check profile: {profile_id!r}")
+    return json.loads(json.dumps(SYNC_060_BY_ID[profile_id]))
+
+
+def resolve_dev_check_profile(
+    profile_id: str,
+    *,
+    mode: str = "dev-check",
+    argv: list[str] | None = None,
+    profiles_doc: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Resolve a 0.6.0 dev-check-only profile and fail closed on any release/production request."""
+    doc = profiles_doc if profiles_doc is not None else load_all_profiles_with_060()
+    by_id = {p["id"]: p for p in doc["profiles"]}
+    if profile_id not in by_id:
+        raise ValueError(f"unknown profile id: {profile_id!r}")
+    prof = by_id[profile_id]
+    if not prof.get("dev_check_only") or not prof.get("experimental"):
+        raise ValueError(f"profile {profile_id!r} is not a dev_check_only experimental profile")
+    if prof.get("default_enabled") is not False:
+        raise ValueError(f"profile {profile_id!r} MUST set default_enabled: false")
+    if mode != "dev-check":
+        raise ValueError(
+            f"profile {profile_id!r} is dev_check_only and ineligible for mode={mode!r}; "
+            f"use production fallback {prof.get('production_fallback_id')!r} / {prof.get('production_compiler_required', 'clang')!r}"
+        )
+    if argv:
+        for tok in argv:
+            if not isinstance(tok, str) or not _is_safe_token(tok):
+                raise ValueError(f"profile {profile_id!r} rejected unsafe token: {tok!r}")
+            if tok in _EXTENDED_RELEASE_FLAGS:
+                raise ValueError(
+                    f"profile {profile_id!r} is dev_check_only and refuses release flag {tok!r}; "
+                    f"use {prof.get('production_compiler_required', 'clang')!r} for release builds"
+                )
+    return {
+        "profile_id": prof["id"],
+        "dev_check_only": True,
+        "experimental": True,
+        "default_enabled": False,
+        "release_eligible": False,
+        "production_fallback_id": prof["production_fallback_id"],
+        "production_compiler_required": prof.get("production_compiler_required", prof["production_fallback_id"]),
+        "needs": list(prof["needs"]),
+        "fails": list(prof["fails"]),
+        "provide": list(prof["provide"]),
+    }
+
+
+def map_cuda_dev_check_flags(argv: list[str]) -> dict[str, Any]:
+    """Translate nvcc-style flags into dev-check-only syntax-check arguments (never release builds)."""
+    if not isinstance(argv, list) or not argv:
+        raise ValueError("argv must be a non-empty list")
+    if len(argv) > MAX_ARGV:
+        raise ValueError(f"argv exceeds MAX_ARGV ({MAX_ARGV})")
+    meta = resolve_dev_check_profile("cuda-dev-check", mode="dev-check", argv=argv)
+    mapped: list[str] = ["-fsyntax-only", "-x", "cuda"]
+    warnings: list[str] = []
+    i = 0
+    # Allow optional leading compiler binary name (e.g., nvcc)
+    first_name = Path(argv[0]).name.lower()
+    if first_name in ("nvcc", "nvcc.exe", "clang", "clang++", "nexus-polycc"):
+        i = 1
+    while i < len(argv):
+        tok = argv[i]
+        if tok in ("-o", "--output-file"):
+            if i + 1 >= len(argv):
+                raise ValueError(f"missing argument after {tok!r}")
+            i += 2  # Strip artifact output path in check-only mode
+            continue
+        if tok == "-c" or tok == "--compile":
+            i += 1
+            continue
+        if tok.startswith("-arch="):
+            arch = tok[len("-arch="):]
+            if not _CUDA_ARCH_RE.fullmatch(arch):
+                raise ValueError(f"invalid CUDA arch token: {arch!r}")
+            mapped.append(f"--cuda-gpu-arch={arch}")
+        elif tok == "-arch":
+            if i + 1 >= len(argv) or not _CUDA_ARCH_RE.fullmatch(argv[i + 1]):
+                raise ValueError("invalid or missing argument after -arch")
+            mapped.append(f"--cuda-gpu-arch={argv[i + 1]}")
+            i += 1
+        elif tok == "-gencode":
+            if i + 1 >= len(argv) or not _CUDA_GENCODE_RE.fullmatch(argv[i + 1]):
+                raise ValueError("invalid or missing argument after -gencode")
+            spec = argv[i + 1]
+            code_part = spec.split("code=", 1)[1]
+            mapped.append(f"--cuda-gpu-arch={code_part.replace('compute_', 'sm_')}")
+            i += 1
+        elif tok == "-Xcompiler":
+            if i + 1 >= len(argv):
+                raise ValueError("missing argument after -Xcompiler")
+            host_flag = argv[i + 1]
+            if host_flag in _EXTENDED_RELEASE_FLAGS:
+                raise ValueError(f"cuda-dev-check refuses release host flag {host_flag!r}")
+            mapped.append(host_flag)
+            i += 1
+        elif tok.startswith("-Xcompiler="):
+            host_flag = tok[len("-Xcompiler="):]
+            if host_flag in _EXTENDED_RELEASE_FLAGS:
+                raise ValueError(f"cuda-dev-check refuses release host flag {host_flag!r}")
+            mapped.append(host_flag)
+        elif tok == "--expt-relaxed-constexpr":
+            mapped.append("--cuda-relaxed-constexpr-check")
+        elif tok == "-rdc=true":
+            mapped.append("--rdc-check-only")
+        elif tok == "--use_fast_math":
+            warnings.append("--use_fast_math ignored in dev-check accuracy mode")
+        elif tok.startswith(("-I", "-D", "-std=", "-W")) or tok.endswith((".cu", ".cuh", ".cpp", ".cc", ".h", ".hpp")):
+            mapped.append(tok)
+        else:
+            raise ValueError(f"unsupported cuda-dev-check flag: {tok!r}")
+        i += 1
+    return {
+        **meta,
+        "mapped_argv": mapped,
+        "warnings": warnings,
+    }
+
+
+def map_openmp_dev_check_flags(argv: list[str]) -> dict[str, Any]:
+    """Build dev-check-only OpenMP C/C++ syntax-check arguments (-fopenmp, never release builds)."""
+    if not isinstance(argv, list) or not argv:
+        raise ValueError("argv must be a non-empty list")
+    if len(argv) > MAX_ARGV:
+        raise ValueError(f"argv exceeds MAX_ARGV ({MAX_ARGV})")
+    meta = resolve_dev_check_profile("openmp-c-cpp", mode="dev-check", argv=argv)
+    mapped: list[str] = ["-fsyntax-only"]
+    has_omp = False
+    i = 0
+    first_name = Path(argv[0]).name.lower()
+    if first_name in ("clang", "clang++", "gcc", "g++", "nexus-polycc", "clang.exe", "gcc.exe"):
+        i = 1
+    while i < len(argv):
+        tok = argv[i]
+        if tok == "-o":
+            if i + 1 >= len(argv):
+                raise ValueError("missing argument after -o")
+            i += 2
+            continue
+        if tok == "-c":
+            i += 1
+            continue
+        if tok == "-fopenmp":
+            has_omp = True
+            mapped.append(tok)
+        elif tok == "-fopenmp-simd" or tok.startswith("-fopenmp-targets="):
+            mapped.append(tok)
+        elif tok.startswith(("-I", "-D", "-std=", "-W")) or tok.endswith((".c", ".cc", ".cpp", ".cxx", ".h", ".hpp")):
+            mapped.append(tok)
+        else:
+            raise ValueError(f"unsupported openmp-c-cpp flag: {tok!r}")
+        i += 1
+    if not has_omp:
+        mapped.insert(1, "-fopenmp")
+    return {
+        **meta,
+        "mapped_argv": mapped,
+    }
+
+
+def reject_superlinear_pattern(pattern: str) -> None:
+    """Linear O(len(pattern)) guard rejecting nested-quantifier backtracking regexes."""
+    if not isinstance(pattern, str) or len(pattern) > MAX_PATTERN_LEN:
+        raise ValueError(f"pattern must be str <= {MAX_PATTERN_LEN} chars")
+    stack: list[bool] = []  # Tracks whether current group contains an unbounded quantifier
+    in_class = False
+    escaped = False
+    i = 0
+    n = len(pattern)
+    while i < n:
+        ch = pattern[i]
+        if escaped:
+            escaped = False
+            i += 1
+            continue
+        if ch == "\\":
+            escaped = True
+            i += 1
+            continue
+        if in_class:
+            if ch == "]":
+                in_class = False
+            i += 1
+            continue
+        if ch == "[":
+            in_class = True
+        elif ch == "(":
+            if len(stack) >= MAX_PATTERN_DEPTH:
+                raise ValueError(f"pattern nesting depth exceeds {MAX_PATTERN_DEPTH}")
+            stack.append(False)
+        elif ch == ")":
+            if not stack:
+                raise ValueError("unbalanced closing parenthesis in pattern")
+            had_quant = stack.pop()
+            nxt = pattern[i + 1] if (i + 1) < n else ""
+            if had_quant and nxt in ("+", "*", "{"):
+                raise ValueError(f"rejected super-linear nested quantifier pattern near index {i}")
+            if stack and (had_quant or nxt in ("+", "*", "{")):
+                stack[-1] = True
+        elif ch in ("+", "*"):
+            if stack:
+                stack[-1] = True
+        elif ch == "{":
+            # Detect {m,} or {m,n} range quantifiers
+            close = pattern.find("}", i + 1, min(n, i + 24))
+            if close != -1 and "," in pattern[i + 1:close]:
+                if stack:
+                    stack[-1] = True
+                i = close
+        i += 1
+    if stack:
+        raise ValueError("unbalanced opening parenthesis in pattern")
+
+
+def scan_function_body_linear(
+    source: str,
+    *,
+    max_bytes: int = MAX_SCAN_BYTES,
+    max_nesting: int = MAX_SCAN_NESTING,
+    max_ops_per_byte: int = MAX_OPS_PER_BYTE,
+) -> dict[str, Any]:
+    """Single-pass O(N) state-machine function-body scanner (0.5.11 quadratic-fix parity).
+
+    Zero backtracking regexes: each byte is visited once with strict caps on total bytes,
+    delimiter nesting depth, and operation count.
+    """
+    if not isinstance(source, str):
+        raise ValueError("source must be a string")
+    byte_len = len(source.encode("utf-8"))
+    if byte_len > max_bytes:
+        raise ValueError(f"source size {byte_len} exceeds max_bytes={max_bytes} (CWE-400)")
+    op_budget = max(64, len(source) * max_ops_per_byte)
+
+    state = "NORMAL"
+    brace_depth = 0
+    paren_depth = 0
+    bracket_depth = 0
+    max_depth_seen = 0
+    line = 1
+    ops = 0
+    body_open_offset = -1
+    body_open_line = 1
+    bodies: list[dict[str, int]] = []
+    n = len(source)
+    i = 0
+
+    while i < n:
+        ops += 1
+        if ops > op_budget:
+            raise ValueError(f"linear scan guard tripped: ops={ops} > budget={op_budget}")
+        ch = source[i]
+        nxt = source[i + 1] if (i + 1) < n else ""
+
+        if state == "LINE_COMMENT":
+            if ch == "\n":
+                state = "NORMAL"
+                line += 1
+            i += 1
+            continue
+        if state == "BLOCK_COMMENT":
+            if ch == "\n":
+                line += 1
+            elif ch == "*" and nxt == "/":
+                state = "NORMAL"
+                i += 2
+                continue
+            i += 1
+            continue
+        if state == "STR_DQ":
+            if ch == "\n":
+                line += 1
+            elif ch == "\\":
+                i += 2
+                continue
+            elif ch == '"':
+                state = "NORMAL"
+            i += 1
+            continue
+        if state == "STR_SQ":
+            if ch == "\n":
+                line += 1
+            elif ch == "\\":
+                i += 2
+                continue
+            elif ch == "'":
+                state = "NORMAL"
+            i += 1
+            continue
+
+        # NORMAL state
+        if ch == "\n":
+            line += 1
+        elif ch == "/" and nxt == "/":
+            state = "LINE_COMMENT"
+            i += 2
+            continue
+        elif ch == "/" and nxt == "*":
+            state = "BLOCK_COMMENT"
+            i += 2
+            continue
+        elif ch == '"':
+            state = "STR_DQ"
+        elif ch == "'":
+            state = "STR_SQ"
+        elif ch == "{":
+            if brace_depth == 0:
+                body_open_offset = i
+                body_open_line = line
+            brace_depth += 1
+            total_depth = brace_depth + paren_depth + bracket_depth
+            if total_depth > max_depth_seen:
+                max_depth_seen = total_depth
+            if total_depth > max_nesting:
+                raise ValueError(f"nesting depth {total_depth} exceeds max_nesting={max_nesting} at line {line}")
+        elif ch == "}":
+            brace_depth -= 1
+            if brace_depth < 0:
+                raise ValueError(f"unbalanced closing brace at line {line}")
+            if brace_depth == 0 and body_open_offset >= 0:
+                if len(bodies) < 4096:
+                    bodies.append({
+                        "open_offset": body_open_offset,
+                        "close_offset": i,
+                        "line_start": body_open_line,
+                        "line_end": line,
+                    })
+                body_open_offset = -1
+        elif ch == "(":
+            paren_depth += 1
+            total_depth = brace_depth + paren_depth + bracket_depth
+            if total_depth > max_depth_seen:
+                max_depth_seen = total_depth
+            if total_depth > max_nesting:
+                raise ValueError(f"nesting depth {total_depth} exceeds max_nesting={max_nesting} at line {line}")
+        elif ch == ")":
+            paren_depth -= 1
+            if paren_depth < 0:
+                raise ValueError(f"unbalanced closing paren at line {line}")
+        elif ch == "[":
+            bracket_depth += 1
+            total_depth = brace_depth + paren_depth + bracket_depth
+            if total_depth > max_depth_seen:
+                max_depth_seen = total_depth
+            if total_depth > max_nesting:
+                raise ValueError(f"nesting depth {total_depth} exceeds max_nesting={max_nesting} at line {line}")
+        elif ch == "]":
+            bracket_depth -= 1
+            if bracket_depth < 0:
+                raise ValueError(f"unbalanced closing bracket at line {line}")
+        i += 1
+
+    if state in ("BLOCK_COMMENT", "STR_DQ", "STR_SQ"):
+        raise ValueError(f"unterminated {state.lower()} at EOF")
+    if brace_depth != 0 or paren_depth != 0 or bracket_depth != 0:
+        raise ValueError(
+            f"unbalanced delimiters at EOF (brace={brace_depth}, paren={paren_depth}, bracket={bracket_depth})"
+        )
+    return {
+        "ok": True,
+        "bytes": byte_len,
+        "chars": n,
+        "ops": ops,
+        "ops_per_char": round(ops / n, 4) if n else 0.0,
+        "max_depth_seen": max_depth_seen,
+        "body_count": len(bodies),
+        "bodies": bodies,
+    }
+
+
 def _classify_compiler(argv0: str) -> str:
     name = Path(argv0).name.lower()
     if "clang" in name:
@@ -302,6 +748,11 @@ def main() -> int:
     p_cc.add_argument("--mode", choices=("dev-check", "production"), default="dev-check")
     p_sar = sub.add_parser("normalize-sarif")
     p_sar.add_argument("input", type=Path)
+    p_060 = sub.add_parser("resolve-060-profile")
+    p_060.add_argument("profile_id", choices=("cuda-dev-check", "openmp-c-cpp"))
+    p_060.add_argument("--mode", choices=("dev-check", "production"), default="dev-check")
+    p_scan = sub.add_parser("scan-body")
+    p_scan.add_argument("input", type=Path)
     args = ap.parse_args()
 
     if args.cmd == "validate-profiles":
@@ -320,6 +771,11 @@ def main() -> int:
     elif args.cmd == "normalize-sarif":
         raw = args.input.read_text(encoding="utf-8")
         print(json.dumps(normalize_sarif(raw), indent=2))
+    elif args.cmd == "resolve-060-profile":
+        print(json.dumps(resolve_dev_check_profile(args.profile_id, mode=args.mode), indent=2))
+    elif args.cmd == "scan-body":
+        raw = args.input.read_text(encoding="utf-8")
+        print(json.dumps(scan_function_body_linear(raw), indent=2))
     return 0
 
 

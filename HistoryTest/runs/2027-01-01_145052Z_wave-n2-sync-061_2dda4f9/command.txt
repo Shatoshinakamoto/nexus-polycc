@@ -1,0 +1,1 @@
+python -m unittest discover -s tools/polycc_profiles -p test_*.py
