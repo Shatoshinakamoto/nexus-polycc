@@ -47,6 +47,20 @@ TARGETS: list[dict[str, Any]] = [
 ]
 
 
+def _classify_diag(stderr: str) -> list[str]:
+    low = (stderr or "").lower()
+    cats: list[str] = []
+    if "dllimport" in low:
+        cats.append("mingw_dllimport_mismatch")
+    if "closesocket" in low or ("mkdir" in low and "too many arguments" in low):
+        cats.append("win32_missing_include_or_posix_api")
+    if "file not found" in low and ("tab.h" in low or "proto.h" in low or "config.h" in low):
+        cats.append("missing_generated_header")
+    if not cats and stderr.strip():
+        cats.append("other_compiler_diag")
+    return cats
+
+
 def _sha(rdir: Path) -> str:
     p = subprocess.run(["git", "-C", str(rdir), "rev-parse", "--short=12", "HEAD"], capture_output=True, text=True, check=False, timeout=15)
     return p.stdout.strip() if p.returncode == 0 else "unknown"
@@ -109,7 +123,15 @@ def main() -> int:
                     if (p.returncode == 0 and not errs)
                     else ("diagnostic_captured_sarif_valid" if not errs else "sarif_invalid")
                 )
-                fres.append({"file": f, "rc": p.returncode, "cold_ms": cold, "sarif_valid": not errs, "sarif_results": sc, "status": st})
+                fres.append({
+                    "file": f,
+                    "rc": p.returncode,
+                    "cold_ms": cold,
+                    "sarif_valid": not errs,
+                    "sarif_results": sc,
+                    "diag_categories": _classify_diag(p.stderr or ""),
+                    "status": st,
+                })
             overall = (
                 "pass"
                 if all(x["status"] == "pass" for x in fres)
