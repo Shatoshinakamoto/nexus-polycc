@@ -1,0 +1,219 @@
+{
+  "ok": false,
+  "schema": "nexus-polycc.corpus-multi-replay.v1",
+  "llm_agent_credit": "Antigravity (Google DeepMind) \u2014 Gemini session executing Route C Wave 1 Full C/C++ Replay",
+  "repos_in_matrix": 9,
+  "repos_passed": 6,
+  "repos_skipped": 1,
+  "repos_failed": 2,
+  "files_checked": 12,
+  "sarif_results_total": 30,
+  "results": [
+    {
+      "dir": "pub-zlib",
+      "upstream": "https://github.com/madler/zlib.git",
+      "commit": "3a4e51569cbd",
+      "status": "pass",
+      "files": [
+        {
+          "file": "adler32.c",
+          "compiler": "clang.EXE",
+          "mode": "compile",
+          "rc": 0,
+          "cold_ms": 92.65,
+          "warm_ms": 98.48,
+          "sarif_210_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        },
+        {
+          "file": "crc32.c",
+          "compiler": "clang.EXE",
+          "mode": "compile",
+          "rc": 0,
+          "cold_ms": 404.83,
+          "warm_ms": 385.78,
+          "sarif_210_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        },
+        {
+          "file": "zutil.c",
+          "compiler": "clang.EXE",
+          "mode": "compile",
+          "rc": 0,
+          "cold_ms": 57.79,
+          "warm_ms": 57.83,
+          "sarif_210_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-nlohmann-json",
+      "upstream": "https://github.com/nlohmann/json.git",
+      "commit": "e6074a6306c7",
+      "status": "pass",
+      "files": [
+        {
+          "file": "single_include/nlohmann/json.hpp",
+          "compiler": "clang++.EXE",
+          "mode": "header",
+          "rc": 0,
+          "cold_ms": 2989.49,
+          "warm_ms": 2832.8,
+          "sarif_210_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-raylib",
+      "upstream": "https://github.com/raysan5/raylib.git",
+      "commit": "2a87b533f519",
+      "status": "pass",
+      "files": [
+        {
+          "file": "src/raylib.h",
+          "compiler": "clang.EXE",
+          "mode": "syntax",
+          "rc": 0,
+          "cold_ms": 46.65,
+          "warm_ms": 32.09,
+          "sarif_210_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-onetrueawk",
+      "upstream": "https://github.com/onetrueawk/awk.git",
+      "commit": "72e9b56caddb",
+      "status": "fail",
+      "files": [
+        {
+          "file": "b.c",
+          "compiler": "clang.EXE",
+          "mode": "syntax",
+          "rc": 1,
+          "cold_ms": 86.85,
+          "warm_ms": 59.61,
+          "sarif_210_valid": true,
+          "sarif_results": 10,
+          "status": "fail",
+          "stderr_head": "In file included from a:\\AntiGravity\\Nexus-Mono-Repo\\contextGitIgnored\\corpus-tests\\pub-onetrueawk\\b.c:34:\nIn file included from a:\\AntiGravity\\Nexus-Mono-Repo\\contextGitIgnored\\corpus-tests\\pub-onetrueawk/awk.h:281:\na:\\AntiGravity\\Nexus-Mo"
+        },
+        {
+          "file": "lex.c",
+          "compiler": "clang.EXE",
+          "mode": "syntax",
+          "rc": 1,
+          "cold_ms": 62.76,
+          "warm_ms": 50.9,
+          "sarif_210_valid": true,
+          "sarif_results": 10,
+          "status": "fail",
+          "stderr_head": "In file included from a:\\AntiGravity\\Nexus-Mono-Repo\\contextGitIgnored\\corpus-tests\\pub-onetrueawk\\lex.c:29:\nIn file included from a:\\AntiGravity\\Nexus-Mono-Repo\\contextGitIgnored\\corpus-tests\\pub-onetrueawk/awk.h:281:\na:\\AntiGravity\\Nexus-"
+        }
+      ]
+    },
+    {
+      "dir": "pub-ninja",
+      "upstream": "https://github.com/ninja-build/ninja.git",
+      "commit": "c81aa3f9d465",
+      "status": "pass",
+      "files": [
+        {
+          "file": "src/util.cc",
+          "compiler": "clang++.EXE",
+          "mode": "syntax",
+          "rc": 0,
+          "cold_ms": 1382.36,
+          "warm_ms": 1269.9,
+          "sarif_210_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        },
+        {
+          "file": "src/state.cc",
+          "compiler": "clang++.EXE",
+          "mode": "syntax",
+          "rc": 0,
+          "cold_ms": 720.27,
+          "warm_ms": 627.82,
+          "sarif_210_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-llm-c",
+      "upstream": "https://github.com/karpathy/llm.c.git",
+      "commit": "f1e2ace65149",
+      "status": "fail",
+      "files": [
+        {
+          "file": "llmc/tokenizer.h",
+          "compiler": "clang.EXE",
+          "mode": "syntax",
+          "rc": 1,
+          "cold_ms": 77.51,
+          "warm_ms": 50.56,
+          "sarif_210_valid": true,
+          "sarif_results": 10,
+          "status": "fail",
+          "stderr_head": "In file included from a:\\AntiGravity\\Nexus-Mono-Repo\\contextGitIgnored\\corpus-tests\\pub-llm-c\\llmc\\tokenizer.h:14:\na:\\AntiGravity\\Nexus-Mono-Repo\\contextGitIgnored\\corpus-tests\\pub-llm-c\\llmc/utils.h:92:9: error: call to undeclared function"
+        }
+      ]
+    },
+    {
+      "dir": "pub-luau",
+      "upstream": "https://github.com/luau-lang/luau.git",
+      "commit": "658989e5a686",
+      "status": "pass",
+      "files": [
+        {
+          "file": "Common/include/Luau/Common.h",
+          "compiler": "clang++.EXE",
+          "mode": "syntax",
+          "rc": 0,
+          "cold_ms": 42.78,
+          "warm_ms": 36.3,
+          "sarif_210_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-dx-headers",
+      "upstream": "https://github.com/microsoft/DirectX-Headers.git",
+      "commit": "364a2f4446b8",
+      "status": "pass",
+      "files": [
+        {
+          "file": "include/directx/dxgiformat.h",
+          "compiler": "clang++.EXE",
+          "mode": "syntax",
+          "rc": 0,
+          "cold_ms": 33.93,
+          "warm_ms": 26.28,
+          "sarif_210_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "owner-kernelpatch",
+      "upstream": "https://github.com/Shatoshinakamoto/KernelPatch.git",
+      "commit": "833422c909ff",
+      "status": "skipped_freestanding_kbuild",
+      "note": "Linux 6.12 kernel patch requires isolated Linux Kbuild/QEMU sandbox (CCR-6)"
+    }
+  ]
+}

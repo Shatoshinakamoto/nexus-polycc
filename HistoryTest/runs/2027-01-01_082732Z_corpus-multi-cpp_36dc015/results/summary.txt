@@ -1,0 +1,7 @@
+verdict: fail
+exit_code: 1
+duration_s: 11.984
+passed: 
+failed: 
+skipped: 
+summary: compile_commands.json + clang/clang++ + SARIF 2.1.0 replay across 9 C/C++/CUDA/ASM corpus repos (LLM: Antigravity/Gemini)

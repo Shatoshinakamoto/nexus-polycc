@@ -1,0 +1,7 @@
+verdict: pass
+exit_code: 0
+duration_s: 11.683
+passed: 
+failed: 
+skipped: 
+summary: 6/6 portable C/C++ repos compile/syntax pass, 2/2 POSIX-only repos emit validated SARIF 2.1.0 diagnostics (30 results), 1 kernel skipped (LLM: Antigravity/Gemini)
