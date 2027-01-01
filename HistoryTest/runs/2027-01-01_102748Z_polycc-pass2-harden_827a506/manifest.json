@@ -1,0 +1,36 @@
+{
+  "area": "polycc-pass2-harden",
+  "branch_or_pr": "master",
+  "commit": "827a506",
+  "date_utc": "2027-01-01T10:27:48.609376+00:00",
+  "duration_s": 2.069,
+  "exit_code": 0,
+  "files": {
+    "RUN.md": {
+      "bytes": 713,
+      "sha256": "b581cdc2f97d99c3b1fe74d57a72bb88b98c84baf71afadb77ce711acdea5182"
+    },
+    "command.txt": {
+      "bytes": 91,
+      "sha256": "5af7a4a5bddeac2fbab3d0bbd1678dc93425e4f8083bca7f04e13d459bb135ab"
+    },
+    "environment.md": {
+      "bytes": 143,
+      "sha256": "146d4c5b0d78f7e5115e29268a263c5780e262fc7440658b01c9bc23a457b071"
+    },
+    "logs/output.log": {
+      "bytes": 128,
+      "sha256": "b651297e90c8687b2f6b55c3a85af5266e4429c26764c8f51ddcda5297c5400b"
+    },
+    "results/summary.txt": {
+      "bytes": 154,
+      "sha256": "16e473fb57375c7d6541f27ff4fe6a2dc88ae403dbf72a11f7487b3eb6d3d897"
+    }
+  },
+  "machine": "user-pc-windows",
+  "previous_manifest_sha256": "a35c096d938bcaee15c932ae4cf534e08ceb4ba8f52205d9c4b34ddeaedf8dc8",
+  "previous_run_id": "2027-01-01_093900Z_corpus-wave3-opt_f733b00",
+  "run_id": "2027-01-01_102748Z_polycc-pass2-harden_827a506",
+  "schema": "nexus.history-test.manifest.v1",
+  "verdict": "pass"
+}

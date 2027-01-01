@@ -32,8 +32,9 @@ DIAG_RE = re.compile(
     r"^(?P<file>(?:[A-Za-z]:)?[^:\r\n]+):(?P<line>\d+)(?::(?P<col>\d+))?:\s*(?P<sev>fatal error|error|warning|note|info):\s*(?P<msg>.+)$",
     re.IGNORECASE,
 )
-SAFE_FLAG_RE = re.compile(r"^[A-Za-z0-9_./:=+,\-\\]+$")
+SAFE_FLAG_RE = re.compile(r"^[A-Za-z0-9_./:=+,\-\\]+\Z")
 TRAVERSAL_RE = re.compile(r"(?:^|[/\\=:]|[/-][A-Za-z]+)\.\.(?:$|[/\\])")
+_RELEASE_FLAGS = frozenset(("-O2", "-O3", "/O2", "-DNDEBUG"))
 SEVERITY_MAP = {
     "fatal error": "error",
     "error": "error",
@@ -126,16 +127,16 @@ def _classify_compiler(argv0: str) -> str:
 
 
 def _is_safe_token(tok: str) -> bool:
-    if len(tok) > MAX_TOKEN_LEN:
+    if len(tok) > MAX_TOKEN_LEN or not tok:
         return False
-    if "\x00" in tok or any(ch in tok for ch in (";", "|", "&", "`", "$", "\n", "\r")):
+    if "\x00" in tok or "\n" in tok or "\r" in tok:
         return False
-    parts = tok.replace("\\", "/").split("/")
-    if ".." in parts:
-        return False
-    if ".." in tok and TRAVERSAL_RE.search(tok):
-        return False
-    return bool(SAFE_FLAG_RE.match(tok))
+    if ".." in tok:
+        if ".." in tok.replace("\\", "/").split("/"):
+            return False
+        if TRAVERSAL_RE.search(tok):
+            return False
+    return bool(SAFE_FLAG_RE.fullmatch(tok))
 
 
 def ingest_compile_commands(entries: list[dict[str, Any]], mode: str = "dev-check") -> list[dict[str, Any]]:
@@ -173,7 +174,7 @@ def ingest_compile_commands(entries: list[dict[str, Any]], mode: str = "dev-chec
         if directory and not _is_safe_token(directory):
             raise ValueError(f"compile_commands[{idx}] rejected unsafe directory: {directory!r}")
         prod_id = _classify_compiler(argv[0])
-        is_release = any(a in ("-O2", "-O3", "/O2", "-DNDEBUG") for a in argv[1:])
+        is_release = any(a in _RELEASE_FLAGS for a in argv[1:])
         selected_profile = prod_id if (mode == "production" or is_release) else "polycc-fastcheck-c"
         fallback_used = selected_profile != "polycc-fastcheck-c"
         out.append({
