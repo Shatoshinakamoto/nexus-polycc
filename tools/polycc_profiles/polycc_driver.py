@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import posixpath
 import re
 import shlex
 import shutil
@@ -207,7 +208,7 @@ def normalize_sarif(raw_text: str, tool_name: str = "nexus-polycc") -> dict[str,
             "message": {"text": m.group("msg").strip()},
             "locations": [{
                 "physicalLocation": {
-                    "artifactLocation": {"uri": m.group("file").replace("\\", "/")},
+                    "artifactLocation": {"uri": posixpath.normpath(m.group("file").replace("\\", "/"))},
                     "region": region,
                 }
             }],

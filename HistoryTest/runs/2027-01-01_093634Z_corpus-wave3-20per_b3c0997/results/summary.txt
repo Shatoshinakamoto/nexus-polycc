@@ -1,0 +1,7 @@
+verdict: fail
+exit_code: 1
+duration_s: 9.123
+passed: 
+failed: 
+skipped: 
+summary: Counted all 656 repos across 20 compiler families and ran clang vs gcc C parity + clang++ C++17 checks with SARIF 2.1.0 validation & root-cause classification (LLM: Antigravity/Gemini)

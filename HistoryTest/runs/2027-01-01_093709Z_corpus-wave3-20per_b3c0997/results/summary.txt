@@ -1,0 +1,7 @@
+verdict: pass
+exit_code: 0
+duration_s: 15.654
+passed: 34
+failed: 9
+skipped: 0
+summary: Rerun after fixing polycc_driver.normalize_sarif posixpath.normpath for relative #include paths (caught on skypjack/entt); clang vs gcc + clang++ + SARIF 2.1.0

@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "schema": "nexus-polycc.corpus-wave3-20per.v1",
+  "total_cloned_repos": 656,
+  "families_ge20": 9,
+  "families_tracked": 20,
+  "repos_passed": 34,
+  "repos_failed": 9,
+  "repos_skipped": 0,
+  "c_repos_tested": 22,
+  "c_both_pass": 16,
+  "c_parity_match": 22,
+  "cpp_repos_tested": 21,
+  "cpp_pass": 18,
+  "sarif_all_valid": true
+}
