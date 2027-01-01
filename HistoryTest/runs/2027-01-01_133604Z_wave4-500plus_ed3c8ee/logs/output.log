@@ -1,0 +1,10 @@
+
+test_llms_txt_under_2kib_and_no_brand_leak (tools.polycc_profiles.test_wave4_and_llms_txt.TestWave4AndLlmsTxt.test_llms_txt_under_2kib_and_no_brand_leak) ... ok
+test_resolve_profile_for_all_20_families (tools.polycc_profiles.test_wave4_and_llms_txt.TestWave4AndLlmsTxt.test_resolve_profile_for_all_20_families) ... ok
+test_security_flag_audit (tools.polycc_profiles.test_wave4_and_llms_txt.TestWave4AndLlmsTxt.test_security_flag_audit) ... ok
+test_wave4_host_templates_carry_v2_symbols (tools.polycc_profiles.test_wave4_and_llms_txt.TestWave4AndLlmsTxt.test_wave4_host_templates_carry_v2_symbols) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.001s
+
+OK
