@@ -1,0 +1,7 @@
+verdict: pass
+exit_code: 0
+duration_s: 0.080
+passed: 2
+failed: 0
+skipped: 0
+summary: Offline SARIF 2.1.0 validator & top-K deduplicator + trademark guard

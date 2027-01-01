@@ -1,0 +1,36 @@
+{
+  "area": "pcc-ent07",
+  "branch_or_pr": "master",
+  "commit": "5f6ae98",
+  "date_utc": "2027-01-01T07:52:36.956889+00:00",
+  "duration_s": 0.08,
+  "exit_code": 0,
+  "files": {
+    "RUN.md": {
+      "bytes": 655,
+      "sha256": "d76a332110422239c78435fe265287edbb7994efd5879264dc4a33ce408dd60b"
+    },
+    "command.txt": {
+      "bytes": 79,
+      "sha256": "4f12900124b657eb29ef05e96703ab90d28c59fc6231c9ab523d6867032e1b52"
+    },
+    "environment.md": {
+      "bytes": 143,
+      "sha256": "146d4c5b0d78f7e5115e29268a263c5780e262fc7440658b01c9bc23a457b071"
+    },
+    "logs/output.log": {
+      "bytes": 377,
+      "sha256": "9e27433bb0b3106ca3011a589be6121efc215c612531faaf6893f57ad752ba02"
+    },
+    "results/summary.txt": {
+      "bytes": 161,
+      "sha256": "11e25d37facb906a46ed400e862abef501134da7f8e15a3f984083efe284a51a"
+    }
+  },
+  "machine": "user-pc-windows",
+  "previous_manifest_sha256": "7910b292e3de34a21415d61c9dd5b026c40d44fc501073f639b108e9ebc686f1",
+  "previous_run_id": "2027-01-01_064938Z_polycc-suite_e9a0218",
+  "run_id": "2027-01-01_075236Z_pcc-ent07_5f6ae98",
+  "schema": "nexus.history-test.manifest.v1",
+  "verdict": "pass"
+}

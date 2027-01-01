@@ -90,7 +90,7 @@ Aligned with `Route C`, `ROUTE-C-RED-TEAM-ALL-LANGUAGES-PHILOSOPHY-AND-BLACK-HOL
 | `PCC-ENT-04` | Mach-O (`arm64`/`x86_64`) load-command & ABI parity check via `otool`/`codesign --verify` | ABI Parity / macOS | planned |
 | `PCC-ENT-05` | Wasm (`wasm32`) validation & behavioral parity via `wasm-validate`/`wasmtime` | ABI Parity | planned |
 | `PCC-ENT-06` | DWARF v4/v5 (`llvm-dwarfdump --verify`, `>=99%` line-table match) & CodeView/PDB (`llvm-pdbutil`) debug fidelity gates | Debug Fidelity | planned |
-| `PCC-ENT-07` | Full offline JSON Schema validation for emitted **SARIF 2.1.0** + deduplicated top-K root-cause slicer (Black-Hole `C_loop` `D` reduction) | Diagnostics | planned |
+| `PCC-ENT-07` | Full offline JSON Schema validation for emitted **SARIF 2.1.0** + deduplicated top-K root-cause slicer (Black-Hole `C_loop` `D` reduction) | Diagnostics | done (`sarif_gate.py`) |
 | `PCC-ENT-08` | Live `ftlc` binary cold/warm benchmark vs `clang`/`gcc`/`msvc` across `P2P-AI-Distributed/CPP` & 13-lib suite recorded in `HistoryTest/` (Win11 + Linux) | Benchmark / HW | planned |
 | `PCC-ENT-09` | Resolve/document `ftl-ts` Windows gap (track upstream Windows port vs `tsc --incremental`/`oxc` fallback; verify case-sensitivity & no silent skipped files) | Route C R5 / Win | planned |
 | `PCC-ENT-10` | Track & isolate closed-world C/C++ limitations (complex macro pollution, C++20 `.bmi` staleness, ODR/templates, prebuilt `.o` linking) with explicit SARIF errors | Route C R1/R3 | planned |

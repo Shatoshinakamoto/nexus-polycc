@@ -1,0 +1,8 @@
+
+test_rejects_trademark_leak_traversal_and_bad_version (test_sarif_gate.SarifGateTests.test_rejects_trademark_leak_traversal_and_bad_version) ... ok
+test_validates_and_dedupes_driver_output (test_sarif_gate.SarifGateTests.test_validates_and_dedupes_driver_output) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK
