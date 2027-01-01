@@ -1,0 +1,7 @@
+verdict: pass
+exit_code: 0
+duration_s: 9.237
+passed: 34
+failed: 0
+skipped: 0
+summary: Ported upstream-ftlc src/ and ts/ (0 brand leaks); implemented bv2_c23_parity, daemon_governor_spec, and closed_world_detector (34/34 tests).
