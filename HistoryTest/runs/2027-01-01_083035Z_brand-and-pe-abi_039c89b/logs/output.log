@@ -1,0 +1,13 @@
+{
+  "ok": true,
+  "gate": "PCC-ENT-15-brand-leak",
+  "violations": []
+}
+{
+  "ok": true,
+  "schema": "nexus-polycc.pe-abi-smoke.v1",
+  "compiler": "clang.EXE",
+  "obj_bytes": 890,
+  "coff_x86_64": true,
+  "symbol_nexus_pe_probe_found": true
+}

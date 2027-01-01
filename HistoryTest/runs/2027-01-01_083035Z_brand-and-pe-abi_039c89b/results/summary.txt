@@ -1,0 +1,7 @@
+verdict: pass
+exit_code: 0
+duration_s: 0.232
+passed: 
+failed: 
+skipped: 
+summary: Verified zero FTLC trademark misattribution in profiles and coff-x86-64 object symbol export via clang + objdump

@@ -1,0 +1,17 @@
+name: brand-leak-gate
+
+on:
+  pull_request:
+  push:
+    branches: [master, main]
+
+jobs:
+  brand-leak-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run PCC-ENT-15 trademark hygiene check
+        run: python tools/polycc_profiles/brand_leak_gate.py
