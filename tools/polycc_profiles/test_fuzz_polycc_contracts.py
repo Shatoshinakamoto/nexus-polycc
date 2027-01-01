@@ -17,8 +17,9 @@ class TestFuzzPolyccContracts(unittest.TestCase):
         self.assertEqual(res["unhandled_exceptions"], 0)
         self.assertEqual(res["invariant_failures"], 0)
         self.assertLess(res["elapsed_ms"], 3000.0, f"Fuzz too slow: {res['elapsed_ms']} ms")
+        self.assertIn("bv2_bridge", res["targets"])
         for target, count in res["targets"].items():
-            self.assertEqual(count, 1_250, msg=target)
+            self.assertEqual(count, 1_000, msg=target)
 
 
 if __name__ == "__main__":

@@ -34,6 +34,16 @@ def scan_profiles() -> list[str]:
         if proj is not None and proj != "nexus-polycc":
             violations.append(f"{pfile.name}: project field is {proj!r} (expected 'nexus-polycc')")
         for prof in doc.get("profiles", []):
+            pid = str(prof.get("id", "") or "")
+            if "ftlc" in pid.lower() and not any(m in pid.lower() for m in ALLOWED_MARKERS):
+                violations.append(f"{pfile.name}:{pid}: id claims FTLC brand")
+            fam = str(prof.get("family", "") or "")
+            if "ftlc" in fam.lower() and not any(m in fam.lower() for m in ALLOWED_MARKERS):
+                violations.append(f"{pfile.name}:{pid}: family claims FTLC brand ({fam!r})")
+            for bname in prof.get("binary_names", []) or []:
+                bs = str(bname or "")
+                if "ftlc" in bs.lower() and not any(m in bs.lower() for m in ALLOWED_MARKERS):
+                    violations.append(f"{pfile.name}:{pid}: binary_names claims FTLC brand ({bs!r})")
             disp = str(prof.get("display_name", "") or "")
             if "ftlc" in disp.lower() and not any(m in disp.lower() for m in ALLOWED_MARKERS):
                 violations.append(f"{pfile.name}:{prof.get('id')}: display_name claims FTLC brand ({disp!r})")

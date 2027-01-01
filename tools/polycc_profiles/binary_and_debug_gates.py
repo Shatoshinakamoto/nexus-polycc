@@ -438,6 +438,56 @@ def probe_host_binary_tools() -> dict[str, str | None]:
     return {tool: shutil.which(tool) for tool in HOST_TOOLS}
 
 
+def probe_macho_with_host_tool(target_path: Path) -> dict[str, Any]:
+    """Run argv-only `otool -h -l` and `codesign --verify` when present on host (macOS)."""
+    otool = shutil.which("otool")
+    codesign = shutil.which("codesign")
+    if not otool and not codesign:
+        return {
+            "ok": True,
+            "status": "skipped_missing_tool",
+            "tools": {"otool": None, "codesign": None},
+        }
+    checks: dict[str, Any] = {}
+    ok = True
+    if otool:
+        proc = subprocess.run([otool, "-h", "-l", str(target_path)], capture_output=True, text=True, timeout=20, check=False)
+        checks["otool"] = {"path": otool, "rc": proc.returncode, "stderr_head": proc.stderr[:240]}
+        ok = ok and proc.returncode == 0
+    if codesign:
+        proc = subprocess.run([codesign, "--verify", str(target_path)], capture_output=True, text=True, timeout=20, check=False)
+        checks["codesign"] = {"path": codesign, "rc": proc.returncode, "stderr_head": proc.stderr[:240]}
+        ok = ok and proc.returncode == 0
+    return {
+        "ok": ok,
+        "status": "verified_native" if ok else "fail",
+        "checks": checks,
+        "missing_tools": [name for name, path in (("otool", otool), ("codesign", codesign)) if not path],
+    }
+
+
+def probe_wasm_with_host_tool(wasm_path: Path) -> dict[str, Any]:
+    """Run argv-only `wasm-validate` when present; report `wasmtime` availability without executing untrusted code."""
+    validator = shutil.which("wasm-validate")
+    wasmtime = shutil.which("wasmtime")
+    if not validator:
+        return {
+            "ok": True,
+            "status": "skipped_missing_tool",
+            "tool": "wasm-validate",
+            "wasmtime_path": wasmtime,
+        }
+    proc = subprocess.run([validator, str(wasm_path)], capture_output=True, text=True, timeout=20, check=False)
+    return {
+        "ok": proc.returncode == 0,
+        "status": "verified_native" if proc.returncode == 0 else "fail",
+        "tool": validator,
+        "rc": proc.returncode,
+        "wasmtime_path": wasmtime,
+        "stderr_head": proc.stderr[:240],
+    }
+
+
 def probe_dwarf_with_host_tool(obj_path: Path) -> dict[str, Any]:
     tool = shutil.which("llvm-dwarfdump")
     if not tool:
@@ -478,18 +528,48 @@ def main(argv: list[str] | None = None) -> int:
     p_macho.add_argument("path", type=Path)
     p_wasm = sub.add_parser("check-wasm32")
     p_wasm.add_argument("path", type=Path)
+    p_dwarf_hdr = sub.add_parser("check-dwarf-header")
+    p_dwarf_hdr.add_argument("path", type=Path)
+    p_cv = sub.add_parser("check-codeview")
+    p_cv.add_argument("--pe-guid", required=True)
+    p_cv.add_argument("--pe-age", type=int, required=True)
+    p_cv.add_argument("--pdb-guid", required=True)
+    p_cv.add_argument("--pdb-age", type=int, required=True)
+    p_cv.add_argument("--pdb", type=Path, default=None)
+    p_pm = sub.add_parser("probe-macho")
+    p_pm.add_argument("path", type=Path)
+    p_pw = sub.add_parser("probe-wasm")
+    p_pw.add_argument("path", type=Path)
+    p_pd = sub.add_parser("probe-dwarf")
+    p_pd.add_argument("path", type=Path)
+    p_pc = sub.add_parser("probe-codeview")
+    p_pc.add_argument("path", type=Path)
     args = ap.parse_args(argv)
 
     if args.cmd == "probe-tools":
         print(json.dumps({"ok": True, "capability_contract": CAPABILITY_CONTRACT, "tools": probe_host_binary_tools()}, indent=2))
         return 0
-    data = args.path.read_bytes()
-    if args.cmd == "check-elf64":
-        res = validate_elf64(data)
-    elif args.cmd == "check-macho64":
-        res = validate_macho64(data)
+    if args.cmd == "probe-macho":
+        res = probe_macho_with_host_tool(args.path)
+    elif args.cmd == "probe-wasm":
+        res = probe_wasm_with_host_tool(args.path)
+    elif args.cmd == "probe-dwarf":
+        res = probe_dwarf_with_host_tool(args.path)
+    elif args.cmd == "probe-codeview":
+        res = probe_codeview_with_host_tool(args.path)
+    elif args.cmd == "check-codeview":
+        pdb_hdr = args.pdb.read_bytes()[:64] if args.pdb is not None else None
+        res = validate_codeview_pdb_binding(args.pe_guid, args.pe_age, args.pdb_guid, args.pdb_age, pdb_header=pdb_hdr)
     else:
-        res = validate_wasm32(data)
+        data = args.path.read_bytes()
+        if args.cmd == "check-elf64":
+            res = validate_elf64(data)
+        elif args.cmd == "check-macho64":
+            res = validate_macho64(data)
+        elif args.cmd == "check-dwarf-header":
+            res = parse_dwarf_unit_version(data)
+        else:
+            res = validate_wasm32(data)
     print(json.dumps(res, indent=2))
     return 0 if res["ok"] else 1
 

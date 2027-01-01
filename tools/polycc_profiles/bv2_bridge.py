@@ -22,6 +22,9 @@ IDENT_RE = re.compile(r"^[a-z][a-z0-9_]*\Z")
 def check_bv2_ir_in_process(doc: dict[str, Any], *, uri: str = "module.bv2.json", release_mode: bool = False) -> dict[str, Any]:
     """Validate BV2-IR v1 without spawning a subprocess; return SARIF 2.1.0 report."""
     lines: list[str] = []
+    if not isinstance(doc, dict):
+        lines.append(f"{uri}:1:1: error: BV2-IR root document must be an object")
+        doc = {}
     if doc.get("schema") != "bloodv2.ir.v1":
         lines.append(f"{uri}:1:1: error: invalid schema (expected bloodv2.ir.v1)")
     mod = doc.get("module", "")
@@ -32,6 +35,9 @@ def check_bv2_ir_in_process(doc: dict[str, Any], *, uri: str = "module.bv2.json"
         lines.append(f"{uri}:1:1: error: functions must be a non-empty list")
     else:
         for idx, fn in enumerate(funcs, start=1):
+            if not isinstance(fn, dict):
+                lines.append(f"{uri}:{idx}:1: error: function entry must be an object")
+                continue
             fname = fn.get("name", "")
             if not isinstance(fname, str) or not IDENT_RE.fullmatch(fname):
                 lines.append(f"{uri}:{idx}:1: error: invalid function identifier {fname!r}")

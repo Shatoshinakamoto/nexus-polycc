@@ -3,14 +3,15 @@
 
 Targets (in-process, zero subprocess spawn, stdlib only):
   1. `polycc_driver` (`ingest_compile_commands`, `normalize_sarif`)
-  2. `route_c_contract` (`check_c23_lowering_allowed`)
-  3. `compile_commands_replay` (`validate_and_normalize_replay_entries`)
+  2. `bv2_bridge` (`check_bv2_ir_in_process`)
+  3. `route_c_contract` (`check_c23_lowering_allowed`)
+  4. `compile_commands_replay` (`validate_and_normalize_replay_entries`)
 
 Enforces:
   - 0 unhandled exceptions across all mutated cases.
-  - `release_mode=True` on `route_c_contract` ALWAYS returns >= 1 error.
+  - `release_mode=True` on `bv2_bridge` and `route_c_contract` ALWAYS returns >= 1 diagnostic/error.
   - Any accepted `compile_commands` entry contains zero NUL/CR/LF and zero `..` segments.
-  - Any accepted `normalize_sarif` output matches version `2.1.0` with no trademark leak.
+  - Any accepted `normalize_sarif` or `bv2_bridge` output matches version `2.1.0` with no trademark leak.
 """
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ import random
 import time
 from typing import Any
 
+from bv2_bridge import check_bv2_ir_in_process
 from compile_commands_replay import validate_and_normalize_replay_entries
 from polycc_driver import MAX_TOKEN_LEN, ingest_compile_commands, normalize_sarif
 from route_c_contract import check_c23_lowering_allowed, load_route_c_contract
@@ -186,6 +188,40 @@ def _fuzz_route_c_case(rng: random.Random, contract: dict[str, Any]) -> dict[str
     return {"outcome": "rejected" if errs else "accepted"}
 
 
+def _fuzz_bv2_bridge_case(rng: random.Random) -> dict[str, Any]:
+    release_mode = rng.choice((True, False))
+    if rng.random() < 0.15:
+        ir_doc: Any = rng.choice((None, "not_a_dict", 42, [], {"schema": "bloodv2.ir.v1"}))
+    else:
+        ir_doc = {
+            "schema": rng.choice(("bloodv2.ir.v1", "wrong.v0", None, 123)),
+            "module": rng.choice(("math_mod", "BadMod", "ok\n", "evil;cmd", "", None, 99)),
+            "functions": rng.choice((
+                [],
+                None,
+                "not_a_list",
+                ["non_dict_fn", None],
+                [
+                    {
+                        "name": rng.choice(("fn_ok", "BadName", "fn\n", "a;b", "", None)),
+                        "needs": rng.choice(([], None, ["net.http"], ["fs.rw"])),
+                        "body": _mutate_expr(rng),
+                    }
+                ],
+            )),
+        }
+    sarif = check_bv2_ir_in_process(ir_doc, uri="fuzz.bv2.json", release_mode=release_mode)
+    if sarif.get("version") != "2.1.0":
+        raise AssertionError("bv2_bridge returned non-2.1.0 SARIF")
+    dname = sarif["runs"][0]["tool"]["driver"]["name"]
+    if _BRAND in dname.lower():
+        raise AssertionError(f"bv2_bridge brand leak in driver name: {dname!r}")
+    results = sarif["runs"][0]["results"]
+    if release_mode and not results:
+        raise AssertionError("release_mode=True bypassed bv2_bridge dev-check-only hard block")
+    return {"outcome": "rejected" if results else "accepted"}
+
+
 def _fuzz_replay_case(rng: random.Random) -> dict[str, Any]:
     entry: dict[str, Any] = {
         "directory": rng.choice(("/work", "C:\\tmp", "../bad", "/work\nid")),
@@ -212,16 +248,23 @@ def run_fuzz_suite(*, iterations: int = DEFAULT_ITERATIONS, seed: int = DEFAULT_
         raise ValueError("iterations must be >= 1")
     rng = random.Random(seed)
     contract = load_route_c_contract()
-    counts = {"polycc_driver": 0, "normalize_sarif": 0, "route_c_contract": 0, "compile_commands_replay": 0}
+    counts = {
+        "polycc_driver": 0,
+        "bv2_bridge": 0,
+        "route_c_contract": 0,
+        "compile_commands_replay": 0,
+        "normalize_sarif": 0,
+    }
     outcomes = {"accepted": 0, "rejected": 0}
     unhandled: list[dict[str, Any]] = []
     invariant_failures: list[dict[str, Any]] = []
 
     t0 = time.perf_counter()
     for idx in range(iterations):
-        slot = idx % 4
+        slot = idx % 5
         target = (
             "polycc_driver",
+            "bv2_bridge",
             "route_c_contract",
             "compile_commands_replay",
             "normalize_sarif",
@@ -231,8 +274,10 @@ def run_fuzz_suite(*, iterations: int = DEFAULT_ITERATIONS, seed: int = DEFAULT_
             if slot == 0:
                 res = _fuzz_driver_case(rng)
             elif slot == 1:
-                res = _fuzz_route_c_case(rng, contract)
+                res = _fuzz_bv2_bridge_case(rng)
             elif slot == 2:
+                res = _fuzz_route_c_case(rng, contract)
+            elif slot == 3:
                 res = _fuzz_replay_case(rng)
             else:
                 res = _fuzz_sarif_case(rng)

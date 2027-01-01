@@ -2,12 +2,16 @@
 """Unit tests for PCC-ENT-04/05/06 (binary_and_debug_gates.py)."""
 from __future__ import annotations
 
+import contextlib
+import io
+import json
 import shutil
 import struct
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from binary_and_debug_gates import (
     CAPABILITY_CONTRACT,
@@ -17,9 +21,13 @@ from binary_and_debug_gates import (
     LC_SYMTAB,
     MSF7_MAGIC,
     WASM_MAGIC_VERSION,
+    main as cli_main,
     parse_dwarf_unit_version,
+    probe_codeview_with_host_tool,
     probe_dwarf_with_host_tool,
     probe_host_binary_tools,
+    probe_macho_with_host_tool,
+    probe_wasm_with_host_tool,
     validate_codeview_pdb_binding,
     validate_dwarf_line_table_match,
     validate_elf64,
@@ -172,6 +180,48 @@ class TestBinaryAndDebugGates(unittest.TestCase):
                     self.assertIn(probe["status"], ("verified_native", "skipped_missing_tool"))
                     # On Windows PE/COFF GCC/Clang may emit DWARF sections that pass or skip cleanly.
                     self.assertIsInstance(probe["verify_rc"], int)
+
+    def test_host_tool_probes_skip_gracefully_and_cli_subcommands(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="polycc_bin_cli_") as tmp:
+            tdir = Path(tmp)
+            macho_p = tdir / "a.macho"
+            wasm_p = tdir / "a.wasm"
+            dwarf_p = tdir / "a.dwarf"
+            pdb_p = tdir / "a.pdb"
+            macho_p.write_bytes(_build_minimal_macho64("<", 0x0100000C))
+            wasm_p.write_bytes(_build_minimal_wasm32())
+            dwarf_p.write_bytes(struct.pack("<IH", 10, 5) + bytes(8))
+            pdb_p.write_bytes(MSF7_MAGIC + bytes(32))
+
+            with mock.patch("binary_and_debug_gates.shutil.which", return_value=None):
+                self.assertEqual(probe_macho_with_host_tool(macho_p)["status"], "skipped_missing_tool")
+                self.assertEqual(probe_wasm_with_host_tool(wasm_p)["status"], "skipped_missing_tool")
+                self.assertEqual(probe_codeview_with_host_tool(pdb_p)["status"], "skipped_missing_tool")
+                self.assertEqual(probe_dwarf_with_host_tool(dwarf_p)["status"], "skipped_missing_tool")
+
+            fake_ok = subprocess.CompletedProcess(args=["tool"], returncode=0, stdout="", stderr="")
+            with mock.patch("binary_and_debug_gates.shutil.which", side_effect=lambda name: f"/bin/{name}"), \
+                    mock.patch("binary_and_debug_gates.subprocess.run", return_value=fake_ok):
+                m_res = probe_macho_with_host_tool(macho_p)
+                self.assertTrue(m_res["ok"])
+                self.assertEqual(m_res["status"], "verified_native")
+                w_res = probe_wasm_with_host_tool(wasm_p)
+                self.assertTrue(w_res["ok"])
+                self.assertEqual(w_res["status"], "verified_native")
+
+            guid = "12345678-1234-1234-1234-1234567890AB"
+            for argv in (
+                ["probe-tools"],
+                ["check-macho64", str(macho_p)],
+                ["check-wasm32", str(wasm_p)],
+                ["check-dwarf-header", str(dwarf_p)],
+                ["check-codeview", "--pe-guid", guid, "--pe-age", "1", "--pdb-guid", guid, "--pdb-age", "1", "--pdb", str(pdb_p)],
+            ):
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    rc = cli_main(argv)
+                self.assertEqual(rc, 0, msg=f"{argv}: {buf.getvalue()}")
+                self.assertTrue(json.loads(buf.getvalue())["ok"], msg=argv)
 
 
 if __name__ == "__main__":

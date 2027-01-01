@@ -46,6 +46,22 @@ class Bv2BridgeTest(unittest.TestCase):
         self.assertEqual(len(res), 2)
         self.assertTrue(all("invalid" in r["message"]["text"] for r in res))
 
+    def test_handles_non_dict_doc_and_function_entries(self) -> None:
+        non_dict_doc = check_bv2_ir_in_process("not-a-dict", release_mode=True)  # type: ignore[arg-type]
+        self.assertEqual(non_dict_doc["version"], "2.1.0")
+        msgs = [r["message"]["text"] for r in non_dict_doc["runs"][0]["results"]]
+        self.assertTrue(any("object" in m for m in msgs))
+        self.assertTrue(any("rustc-production" in m for m in msgs))
+
+        non_dict_fn = check_bv2_ir_in_process({
+            "schema": "bloodv2.ir.v1",
+            "module": "ok_mod",
+            "functions": ["bad_entry", None],
+        })
+        fn_msgs = [r["message"]["text"] for r in non_dict_fn["runs"][0]["results"]]
+        self.assertEqual(len(fn_msgs), 2)
+        self.assertTrue(all("function entry must be an object" in m for m in fn_msgs))
+
 
 if __name__ == "__main__":
     unittest.main()
