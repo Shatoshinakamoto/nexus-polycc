@@ -39,7 +39,7 @@ _HERE = str(Path(__file__).resolve().parent)
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
-from polycc_driver import SYNC_060_BY_ID, load_all_profiles  # noqa: E402
+from polycc_driver import SYNC_060_BY_ID, SYNC_062_BY_ID, load_all_profiles  # noqa: E402
 
 IN_TOTO_STATEMENT_V1 = "https://in-toto.io/Statement/v1"
 SLSA_PROVENANCE_V1 = "https://slsa.dev/provenance/v1"
@@ -405,6 +405,8 @@ def load_profile_catalog() -> dict[str, dict[str, Any]]:
     for prof in load_all_profiles()["profiles"]:
         catalog[prof["id"]] = dict(prof)
     for pid, prof in SYNC_060_BY_ID.items():
+        catalog[pid] = dict(prof)
+    for pid, prof in SYNC_062_BY_ID.items():
         catalog[pid] = dict(prof)
     return catalog
 

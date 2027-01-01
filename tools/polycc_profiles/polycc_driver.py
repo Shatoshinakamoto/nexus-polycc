@@ -96,6 +96,33 @@ SYNC_060_DEV_CHECK_PROFILES: tuple[dict[str, Any], ...] = (
     },
 )
 SYNC_060_BY_ID: dict[str, dict[str, Any]] = {p["id"]: p for p in SYNC_060_DEV_CHECK_PROFILES}
+SYNC_062_DEV_CHECK_PROFILES: tuple[dict[str, Any], ...] = (
+    {
+        "id": "ts-x64-windows-dev-check",
+        "family": "ts-dev-check",
+        "roles": ["dev-check"],
+        "experimental": True,
+        "default_enabled": False,
+        "dev_check_only": True,
+        "production_fallback_id": "node-ts-check",
+        "production_compiler_required": "tsc",
+        "release_eligible": False,
+        "requires_sha256_verify": True,
+        "portable_avx2_required": False,
+        "binary_names": ["nexus-polycc", "tsc"],
+        "flag_map": {
+            "no_emit": "--noEmit",
+            "strict": "--strict",
+            "pretty": "--pretty false",
+        },
+        "object_formats": ["none-check-only"],
+        "debug_formats": ["sarif-2.1.0", "json"],
+        "needs": ["fs.read", "hash.sha256"],
+        "fails": ["type_error", "checksum_mismatch", "release_build_refused"],
+        "provide": ["check.ts.windows.x64.fast"],
+    },
+)
+SYNC_062_BY_ID: dict[str, dict[str, Any]] = {p["id"]: p for p in SYNC_062_DEV_CHECK_PROFILES}
 SEVERITY_MAP = {
     "fatal error": "error",
     "error": "error",
@@ -255,6 +282,24 @@ def get_sync_060_profile(profile_id: str) -> dict[str, Any]:
     return json.loads(json.dumps(SYNC_060_BY_ID[profile_id]))
 
 
+def load_all_profiles_with_062(paths: tuple[Path, ...] = ALL_PROFILE_FILES) -> dict[str, Any]:
+    """Load the 34 base JSON profiles plus the 0.6.0 and 0.6.2 dev-check-only profiles (37 total)."""
+    base = load_all_profiles_with_060(paths)
+    merged = {
+        "schema": "nexus.polycc.profiles.v1",
+        "project": "nexus-polycc",
+        "profiles": list(base["profiles"]) + [json.loads(json.dumps(p)) for p in SYNC_062_DEV_CHECK_PROFILES],
+    }
+    validate_profiles(merged)
+    return merged
+
+
+def get_sync_062_profile(profile_id: str) -> dict[str, Any]:
+    if profile_id not in SYNC_062_BY_ID:
+        raise ValueError(f"unknown 0.6.2 dev-check profile: {profile_id!r}")
+    return json.loads(json.dumps(SYNC_062_BY_ID[profile_id]))
+
+
 def resolve_dev_check_profile(
     profile_id: str,
     *,
@@ -262,8 +307,8 @@ def resolve_dev_check_profile(
     argv: list[str] | None = None,
     profiles_doc: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Resolve a 0.6.0 dev-check-only profile and fail closed on any release/production request."""
-    doc = profiles_doc if profiles_doc is not None else load_all_profiles_with_060()
+    """Resolve a 0.6.0/0.6.2 dev-check-only profile and fail closed on any release/production request."""
+    doc = profiles_doc if profiles_doc is not None else load_all_profiles_with_062()
     by_id = {p["id"]: p for p in doc["profiles"]}
     if profile_id not in by_id:
         raise ValueError(f"unknown profile id: {profile_id!r}")
@@ -369,6 +414,52 @@ def map_cuda_dev_check_flags(argv: list[str]) -> dict[str, Any]:
         **meta,
         "mapped_argv": mapped,
         "warnings": warnings,
+    }
+
+
+def map_ts_windows_dev_check_flags(argv: list[str]) -> dict[str, Any]:
+    """Build dev-check-only Windows x64 TypeScript check flags (`--noEmit`, never release builds)."""
+    if not isinstance(argv, list) or not argv:
+        raise ValueError("argv must be a non-empty list")
+    if len(argv) > MAX_ARGV:
+        raise ValueError(f"argv exceeds MAX_ARGV ({MAX_ARGV})")
+    meta = resolve_dev_check_profile("ts-x64-windows-dev-check", mode="dev-check", argv=argv)
+    mapped: list[str] = ["--noEmit"]
+    i = 0
+    first_name = Path(argv[0]).name.lower()
+    if first_name in ("tsc", "tsc.cmd", "tsc.exe", "nexus-polycc", "ftl-ts", "ftl-ts.exe"):
+        i = 1
+    refused_emit = frozenset(("--outDir", "--outFile", "--emitDeclarationOnly", "--build", "-b", "-o"))
+    while i < len(argv):
+        tok = argv[i]
+        if tok in refused_emit or tok.startswith(("--outDir=", "--outFile=")):
+            raise ValueError(f"ts-x64-windows-dev-check refuses emit flag {tok!r}")
+        if tok == "--noEmit":
+            i += 1
+            continue
+        if tok in ("-p", "--project"):
+            if i + 1 >= len(argv):
+                raise ValueError(f"missing argument after {tok!r}")
+            mapped.extend([tok, argv[i + 1]])
+            i += 2
+            continue
+        if tok in ("--strict", "--skipLibCheck", "--noUnusedLocals", "--noUnusedParameters"):
+            mapped.append(tok)
+        elif tok == "--pretty":
+            if i + 1 >= len(argv) or argv[i + 1] not in ("true", "false"):
+                raise ValueError("invalid or missing argument after --pretty")
+            mapped.extend([tok, argv[i + 1]])
+            i += 1
+        elif tok.endswith((".ts", ".tsx", ".mts", ".cts", ".d.ts", ".json")):
+            mapped.append(tok)
+        else:
+            raise ValueError(f"unsupported ts-x64-windows-dev-check flag: {tok!r}")
+        i += 1
+    return {
+        **meta,
+        "requires_sha256_verify": True,
+        "portable_avx2_required": False,
+        "mapped_argv": mapped,
     }
 
 
@@ -751,6 +842,9 @@ def main() -> int:
     p_060 = sub.add_parser("resolve-060-profile")
     p_060.add_argument("profile_id", choices=("cuda-dev-check", "openmp-c-cpp"))
     p_060.add_argument("--mode", choices=("dev-check", "production"), default="dev-check")
+    p_062 = sub.add_parser("resolve-062-profile")
+    p_062.add_argument("profile_id", choices=("ts-x64-windows-dev-check",))
+    p_062.add_argument("--mode", choices=("dev-check", "production"), default="dev-check")
     p_scan = sub.add_parser("scan-body")
     p_scan.add_argument("input", type=Path)
     args = ap.parse_args()
@@ -772,6 +866,8 @@ def main() -> int:
         raw = args.input.read_text(encoding="utf-8")
         print(json.dumps(normalize_sarif(raw), indent=2))
     elif args.cmd == "resolve-060-profile":
+        print(json.dumps(resolve_dev_check_profile(args.profile_id, mode=args.mode), indent=2))
+    elif args.cmd == "resolve-062-profile":
         print(json.dumps(resolve_dev_check_profile(args.profile_id, mode=args.mode), indent=2))
     elif args.cmd == "scan-body":
         raw = args.input.read_text(encoding="utf-8")
