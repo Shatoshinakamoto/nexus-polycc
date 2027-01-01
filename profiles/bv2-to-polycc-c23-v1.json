@@ -1,0 +1,25 @@
+{
+  "schema": "nexus-polycc.bv2-to-c23.v1",
+  "title": "Route C Phase 1 Lowering Contract: BV2-IR v1 -> C23 Dev-Check Only",
+  "default_enabled": false,
+  "dev_check_only": true,
+  "release_blocked": true,
+  "trademark_notice": "FTLC and its logo are trademarks of Rysana, Inc.; this fork is named nexus-polycc.",
+  "allowed_expr_kinds": ["int", "var", "add", "sub", "mul"],
+  "allowed_compare_ops": ["==", "!=", "<", "<=", ">", ">="],
+  "max_expr_depth": 32,
+  "forbidden_c_constructs": [
+    "preprocessor_macros_with_token_pasting",
+    "inline_assembly",
+    "raw_pointer_dereference_in_hosted_mode",
+    "undefined_behavior_signed_overflow",
+    "cpp_exceptions"
+  ],
+  "release_fallback_compilers": ["clang", "gcc", "msvc"],
+  "windows_ts_checker_policy": {
+    "ftl_ts_windows_binary_available": false,
+    "windows_fallback": ["tsc --incremental", "oxc-check-when-enabled"],
+    "track_upstream_windows_port": true
+  },
+  "security_controls": ["CWE-20", "CWE-78", "CWE-93", "CWE-190", "CWE-400"]
+}
