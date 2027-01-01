@@ -1,0 +1,36 @@
+{
+  "area": "polycc-suite",
+  "branch_or_pr": "master",
+  "commit": "e9a0218",
+  "date_utc": "2027-01-01T06:49:38.798264+00:00",
+  "duration_s": 1.457,
+  "exit_code": 0,
+  "files": {
+    "RUN.md": {
+      "bytes": 663,
+      "sha256": "af217fdbbab49f2896965c7526236021eb0ecc3ae6f110cbb1d0ffcbfc1794f5"
+    },
+    "command.txt": {
+      "bytes": 70,
+      "sha256": "b9f39bd5b0288048e735380296607d2bfaf231dd3e33dba9595a98a54cb6d41b"
+    },
+    "environment.md": {
+      "bytes": 143,
+      "sha256": "146d4c5b0d78f7e5115e29268a263c5780e262fc7440658b01c9bc23a457b071"
+    },
+    "logs/output.log": {
+      "bytes": 3746,
+      "sha256": "4fea3d813a3a61e9b3ee10823d53c85ac36f65e1ff460515f81ebda1b816c2c5"
+    },
+    "results/summary.txt": {
+      "bytes": 165,
+      "sha256": "2a6f33ca9904fedfd900d9fe6643a51b8c5960cccd8c008ca4e58592cf997223"
+    }
+  },
+  "machine": "user-pc-windows",
+  "previous_manifest_sha256": null,
+  "previous_run_id": null,
+  "run_id": "2027-01-01_064938Z_polycc-suite_e9a0218",
+  "schema": "nexus.history-test.manifest.v1",
+  "verdict": "pass"
+}

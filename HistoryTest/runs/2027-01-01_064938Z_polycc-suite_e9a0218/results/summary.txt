@@ -1,0 +1,7 @@
+verdict: pass
+exit_code: 0
+duration_s: 1.457
+passed: 26
+failed: 0
+skipped: 0
+summary: 34 profiles, edition drift harness, enterprise audit & Route C contract
