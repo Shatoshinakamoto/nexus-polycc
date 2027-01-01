@@ -1,0 +1,33 @@
+{
+  "ok": true,
+  "schema": "nexus-polycc.corpus-replay.v1",
+  "llm_agent_credit": "Antigravity (Google DeepMind) \u2014 Gemini session",
+  "upstream_repo": "https://github.com/madler/zlib.git",
+  "upstream_commit": "3a4e51569cbd",
+  "files_checked": 3,
+  "sarif_210_valid": true,
+  "sarif_results_total": 0,
+  "timings": [
+    {
+      "file": "adler32.c",
+      "compiler": "clang.EXE",
+      "ms": 102.11,
+      "obj_bytes": 8902,
+      "sarif_results": 0
+    },
+    {
+      "file": "crc32.c",
+      "compiler": "clang.EXE",
+      "ms": 392.64,
+      "obj_bytes": 41045,
+      "sarif_results": 0
+    },
+    {
+      "file": "zutil.c",
+      "compiler": "clang.EXE",
+      "ms": 79.73,
+      "obj_bytes": 1957,
+      "sarif_results": 0
+    }
+  ]
+}

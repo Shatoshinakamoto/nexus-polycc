@@ -1,0 +1,7 @@
+verdict: pass
+exit_code: 0
+duration_s: 0.691
+passed: 
+failed: 
+skipped: 
+summary: Real shallow clone of madler/zlib (adler32.c, crc32.c, zutil.c) ingested via polycc_driver & validated by sarif_gate (LLM credit: Antigravity/Gemini)

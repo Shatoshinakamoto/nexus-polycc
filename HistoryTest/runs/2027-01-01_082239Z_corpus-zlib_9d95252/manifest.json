@@ -1,0 +1,36 @@
+{
+  "area": "corpus-zlib",
+  "branch_or_pr": "master",
+  "commit": "9d95252",
+  "date_utc": "2027-01-01T08:22:39.207263+00:00",
+  "duration_s": 0.691,
+  "exit_code": 0,
+  "files": {
+    "RUN.md": {
+      "bytes": 769,
+      "sha256": "edf847ce9e20b5f41ec263fc149d1bb30fffa9a53690b96a8beb04363d84e130"
+    },
+    "command.txt": {
+      "bytes": 123,
+      "sha256": "a102406cc872266158242650730a649daf71f46100507150ff9ddd6ae3034845"
+    },
+    "environment.md": {
+      "bytes": 143,
+      "sha256": "146d4c5b0d78f7e5115e29268a263c5780e262fc7440658b01c9bc23a457b071"
+    },
+    "logs/output.log": {
+      "bytes": 781,
+      "sha256": "c7bf35f9e1ba5efcc3669e0fc96a3e7cf50003d17cda4c1bc51ba5d0ca2b55ea"
+    },
+    "results/summary.txt": {
+      "bytes": 239,
+      "sha256": "3310204f6c3f3d6b937cc7d6071fe99d5b5e8feb67192d8e723e797b5f6c69db"
+    }
+  },
+  "machine": "user-pc-windows",
+  "previous_manifest_sha256": "b2d39e7336adc0d81d5e8f03a3f34d79049ce42c1aacc51eb2efa20395ff2d21",
+  "previous_run_id": "2027-01-01_075236Z_pcc-ent07_5f6ae98",
+  "run_id": "2027-01-01_082239Z_corpus-zlib_9d95252",
+  "schema": "nexus.history-test.manifest.v1",
+  "verdict": "pass"
+}

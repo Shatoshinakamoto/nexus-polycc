@@ -1,3 +1,4 @@
 run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,summary
 2027-01-01_064938Z_polycc-suite_e9a0218,2027-01-01T06:49:38.798264+00:00,polycc-suite,e9a0218,master,user-pc-windows,pass,26,0,0,"34 profiles, edition drift harness, enterprise audit & Route C contract"
 2027-01-01_075236Z_pcc-ent07_5f6ae98,2027-01-01T07:52:36.956889+00:00,pcc-ent07,5f6ae98,master,user-pc-windows,pass,2,0,0,Offline SARIF 2.1.0 validator & top-K deduplicator + trademark guard
+2027-01-01_082239Z_corpus-zlib_9d95252,2027-01-01T08:22:39.207263+00:00,corpus-zlib,9d95252,master,user-pc-windows,pass,,,,"Real shallow clone of madler/zlib (adler32.c, crc32.c, zutil.c) ingested via polycc_driver & validated by sarif_gate (LLM credit: Antigravity/Gemini)"
