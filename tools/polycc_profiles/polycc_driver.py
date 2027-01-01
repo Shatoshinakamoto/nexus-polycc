@@ -115,6 +115,67 @@ def detect_host_compilers(profiles_doc: dict[str, Any]) -> dict[str, str | None]
     return found
 
 
+FAMILY_TO_PROFILE: dict[str, str] = {
+    "c": "clang-production",
+    "embedded_c": "sdcc-embedded",
+    "cpp": "clang-production",
+    "ue5_cpp": "clang-production",
+    "rust": "rustc-production",
+    "go": "go-production",
+    "dotnet": "dotnet-production",
+    "jvm": "javac-production",
+    "js_ts": "node-ts-check",
+    "python": "python-production",
+    "zig": "zig-dev",
+    "hdl": "asic-verilator-sv",
+    "vhdl": "ghdl-vhdl",
+    "fortran": "gfortran-hpc",
+    "cobol": "gnucobol-legacy",
+    "ada": "gnat-ada-spark",
+    "pascal": "fpc-pascal",
+    "asm": "nasm-x86_64",
+    "wasm": "wasm-emscripten",
+    "gpu_shader": "webgpu-wgsl",
+    "gdscript": "godot-gdscript",
+    "os_kernel": "os-kernel-freestanding",
+    "compcert": "formal-compcert-c",
+    "polyglot_c_abi": "clang-production",
+}
+
+
+def resolve_profile_for_family(
+    family: str,
+    mode: str = "dev-check",
+    profiles_doc: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Resolve a compiler family to its Dual-Compiler profile & non-experimental production fallback."""
+    if mode not in ("dev-check", "production"):
+        raise ValueError(f"invalid mode: {mode!r}")
+    doc = profiles_doc if profiles_doc is not None else load_all_profiles()
+    by_id = {p["id"]: p for p in doc["profiles"]}
+    pid = FAMILY_TO_PROFILE.get(family, "clang-production")
+    if pid not in by_id:
+        pid = "clang-production"
+    selected = by_id[pid]
+    is_exp = bool(selected.get("experimental"))
+    fallback_id = selected.get("production_fallback_id") if is_exp else selected["id"]
+    if not fallback_id or fallback_id not in by_id:
+        fallback_id = "clang-production"
+    effective_id = fallback_id if (mode == "production" and is_exp) else selected["id"]
+    return {
+        "family": family,
+        "requested_profile_id": selected["id"],
+        "selected_profile_id": effective_id,
+        "experimental": is_exp,
+        "dev_check_only": effective_id == selected["id"] and is_exp,
+        "production_fallback_id": fallback_id,
+        "fallback_used": effective_id != selected["id"],
+        "needs": by_id[effective_id]["needs"],
+        "fails": by_id[effective_id]["fails"],
+        "provide": by_id[effective_id]["provide"],
+    }
+
+
 def _classify_compiler(argv0: str) -> str:
     name = Path(argv0).name.lower()
     if "clang" in name:

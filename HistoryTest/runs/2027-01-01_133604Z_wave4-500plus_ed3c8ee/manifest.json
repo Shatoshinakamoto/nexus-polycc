@@ -1,0 +1,36 @@
+{
+  "area": "wave4-500plus",
+  "branch_or_pr": "main",
+  "commit": "ed3c8ee",
+  "date_utc": "2027-01-01T13:36:04.948239+00:00",
+  "duration_s": 0.106,
+  "exit_code": 0,
+  "files": {
+    "RUN.md": {
+      "bytes": 691,
+      "sha256": "0f068ad04978fc15a6cbb2c93c4e6024ee742004c7ff5ed731c0309fe898021a"
+    },
+    "command.txt": {
+      "bytes": 71,
+      "sha256": "889b74c8de927e762989e499c95aa2b5226192c9e4fe90a0643bfb9839588fec"
+    },
+    "environment.md": {
+      "bytes": 143,
+      "sha256": "146d4c5b0d78f7e5115e29268a263c5780e262fc7440658b01c9bc23a457b071"
+    },
+    "logs/output.log": {
+      "bytes": 703,
+      "sha256": "0b380f2e0243552e817560dee7f102f57491791587b0a8622defaf347c13f5fd"
+    },
+    "results/summary.txt": {
+      "bytes": 171,
+      "sha256": "53ab9f63866eacd36cb8c284a25b4ce97b9063e1143cd0187639bc8f95af26fc"
+    }
+  },
+  "machine": "user-pc-windows",
+  "previous_manifest_sha256": "52f7ea81f35c2fb20800f7463cd61749001b9fdd7ee3c5d0489ac2978fd4395f",
+  "previous_run_id": "2027-01-01_110906Z_polycc-ent-sync_e92d316",
+  "run_id": "2027-01-01_133604Z_wave4-500plus_ed3c8ee",
+  "schema": "nexus.history-test.manifest.v1",
+  "verdict": "pass"
+}

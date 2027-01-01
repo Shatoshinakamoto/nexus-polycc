@@ -1,12 +1,23 @@
-# nexus-polycc offline llms.txt
+# nexus-polycc (offline agent contract)
 
-> Modified fork of `rysana-os/ftlc` (MIT with runtime exception). "FTLC" is a trademark of Rysana, Inc.; this project is `nexus-polycc`.
+Role: Multi-compiler driver, compile_commands ingest, SARIF 2.1.0 normalizer, Dual-Compiler gate.
+Profiles: 34 total (9 production, 25 dev-check-only experimental; default_enabled: false).
 
-- Role: Single-process polyglot fast-check compiler driver (dev-check-only until verified parity).
-- Profiles: `profiles/compiler-profiles-v1.json` (16 compiler profiles: GCC, Clang, MSVC, rustc, Go, .NET, javac, Node/TS, Python, Zig, QBE, Cranelift, NVCC, Verilator, BloodV2).
-- CLI: `python tools/polycc_profiles/polycc_driver.py {validate-profiles,detect-host,ingest-compile-commands,normalize-sarif}`
-- Capabilities:
-  - `needs`: `["fs.read"]` (driver validation & SARIF normalization)
-  - `fails`: `["unsafe_token", "experimental_default_enabled", "trademark_mismatch"]`
-  - `provide`: `["profiles.validate", "compile_commands.ingest", "sarif.2.1.0.normalize"]`
-- Hard rule: Never ship production binaries from experimental/fast-check profiles; always fall back to `production_fallback_id`.
+## Capability Contracts
+- validate-profiles: needs=[fs.read] fails=[schema_error,missing_fallback] provide=[profiles.verified]
+- ingest-compile-commands: needs=[fs.read] fails=[path_traversal,unsafe_token,experimental_release_blocked] provide=[argv.sanitized,dual_compiler.route]
+- normalize-sarif: needs=[fs.read] fails=[brand_leak,schema_error] provide=[sarif.2.1.0]
+- bv2-bridge: needs=[fs.read] fails=[invalid_ir,non_empty_needs,experimental_release_blocked] provide=[bv2ir.checked,sarif.2.1.0]
+
+## Dual-Compiler Hard Rule
+- Experimental profiles are NEVER used for production/release (-O2/-O3//O2/-DNDEBUG).
+- Every experimental profile declares a non-experimental production_fallback_id.
+
+## Security-Flag Baseline (C/C++ Release)
+- -fstack-protector-strong -D_FORTIFY_SOURCE=2 -Wformat-security
+- Zero shell=True; argv-only invocation (CCR-6); reject '..' traversal (CWE-22).
+
+## Fast CLI
+- python tools/polycc_profiles/polycc_driver.py validate-profiles --all-profiles
+- python tools/polycc_profiles/brand_leak_gate.py
+- python tools/polycc_profiles/sarif_gate.py <report.sarif.json>

@@ -1,0 +1,7 @@
+verdict: pass
+exit_code: 0
+duration_s: 0.106
+passed: 4
+failed: 0
+skipped: 0
+summary: 768/768 (100.0%) passed, 20/20 families >= 20, sarif_all_valid=true, 63/63 unit tests
