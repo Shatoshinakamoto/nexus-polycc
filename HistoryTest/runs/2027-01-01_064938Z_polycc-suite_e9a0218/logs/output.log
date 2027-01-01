@@ -1,0 +1,32 @@
+
+test_rejects_bad_identifier_and_undeclared_needs (test_bv2_bridge.Bv2BridgeTest.test_rejects_bad_identifier_and_undeclared_needs) ... ok
+test_trailing_newline_rejected_cwe93 (test_bv2_bridge.Bv2BridgeTest.test_trailing_newline_rejected_cwe93) ... ok
+test_valid_ir_zero_diagnostics_and_release_mode_blocked (test_bv2_bridge.Bv2BridgeTest.test_valid_ir_zero_diagnostics_and_release_mode_blocked) ... ok
+test_classifies_baseline_regression_and_future_drift (test_edition_drift.EditionDriftHarnessTests.test_classifies_baseline_regression_and_future_drift) ... ok
+test_live_host_probes_zero_baseline_regressions (test_edition_drift.EditionDriftHarnessTests.test_live_host_probes_zero_baseline_regressions) ... ok
+test_missing_compilers_reported_honestly (test_edition_drift.EditionDriftHarnessTests.test_missing_compilers_reported_honestly) ... ok
+test_timeout_recorded_as_error_without_crash (test_edition_drift.EditionDriftHarnessTests.test_timeout_recorded_as_error_without_crash) ... ok
+test_all_34_profiles_pass_audit (test_enterprise_audit.EnterpriseAuditTest.test_all_34_profiles_pass_audit) ... ok
+test_brand_leak_scanner_clean_and_catches_leaks (test_enterprise_audit.EnterpriseAuditTest.test_brand_leak_scanner_clean_and_catches_leaks) ... ok
+test_cli_exits_zero_with_valid_json_summary (test_enterprise_audit.EnterpriseAuditTest.test_cli_exits_zero_with_valid_json_summary) ... ok
+test_detects_dual_compiler_rule_violations (test_enterprise_audit.EnterpriseAuditTest.test_detects_dual_compiler_rule_violations) ... ok
+test_detects_duplicate_id_across_files (test_enterprise_audit.EnterpriseAuditTest.test_detects_duplicate_id_across_files) ... ok
+test_detects_empty_capability_contract (test_enterprise_audit.EnterpriseAuditTest.test_detects_empty_capability_contract) ... ok
+test_deterministic_fuzz_reproducible_and_blocks_all (test_enterprise_audit.EnterpriseAuditTest.test_deterministic_fuzz_reproducible_and_blocks_all) ... ok
+test_maturity_honestly_reports_zero_production_certified (test_enterprise_audit.EnterpriseAuditTest.test_maturity_honestly_reports_zero_production_certified) ... ok
+test_compile_commands_ingest_and_injection_blocked (test_polycc_driver.PolyccDriverTest.test_compile_commands_ingest_and_injection_blocked) ... ok
+test_detect_host_runs (test_polycc_driver.PolyccDriverTest.test_detect_host_runs) ... ok
+test_directory_validation_and_cwe400_bounds (test_polycc_driver.PolyccDriverTest.test_directory_validation_and_cwe400_bounds) ... ok
+test_legacy_hdl_profiles_invariants (test_polycc_driver.PolyccDriverTest.test_legacy_hdl_profiles_invariants) ... ok
+test_os_gpu_profiles_invariants (test_polycc_driver.PolyccDriverTest.test_os_gpu_profiles_invariants) ... ok
+test_profiles_valid_and_dual_compiler_rule_enforced (test_polycc_driver.PolyccDriverTest.test_profiles_valid_and_dual_compiler_rule_enforced) ... ok
+test_sarif_normalization_and_brand_guard (test_polycc_driver.PolyccDriverTest.test_sarif_normalization_and_brand_guard) ... ok
+test_validate_all_profiles_cli_and_explicit_dev_check_only (test_polycc_driver.PolyccDriverTest.test_validate_all_profiles_cli_and_explicit_dev_check_only) ... ok
+test_allows_pure_opt_in_dev_check_and_blocks_release_or_default (test_route_c_contract.RouteCBridgeContractTests.test_allows_pure_opt_in_dev_check_and_blocks_release_or_default) ... ok
+test_contract_encodes_conservative_defaults (test_route_c_contract.RouteCBridgeContractTests.test_contract_encodes_conservative_defaults) ... ok
+test_rejects_needs_unsafe_ident_and_bad_expr (test_route_c_contract.RouteCBridgeContractTests.test_rejects_needs_unsafe_ident_and_bad_expr) ... ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 1.360s
+
+OK
