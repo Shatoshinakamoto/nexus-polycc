@@ -1,0 +1,83 @@
+name: linux-corpus-replay
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, main]
+    paths:
+      - "tools/polycc_profiles/**"
+      - "profiles/**"
+      - ".github/workflows/linux-corpus-replay.yml"
+  pull_request:
+    paths:
+      - "tools/polycc_profiles/**"
+      - "profiles/**"
+      - ".github/workflows/linux-corpus-replay.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  linux-polycc-replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install clang and binutils
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends clang binutils
+
+      - name: Verify HistoryTest chain on Linux ext4
+        run: python3 scripts/history_test.py verify
+
+      - name: Run unit tests, brand leak gate, and ELF64 ABI smoke (PCC-ENT-02)
+        run: |
+          python3 -m unittest discover -s tools/polycc_profiles -p "test_*.py" -v
+          python3 tools/polycc_profiles/brand_leak_gate.py
+          python3 tools/polycc_profiles/elf_abi_smoke.py | tee "$RUNNER_TEMP/elf-abi-smoke.json"
+
+      - name: Shallow-clone 20-repo C/C++/CUDA/GPU corpus slice on Linux
+        run: |
+          mkdir -p "$RUNNER_TEMP/corpus"
+          for pair in \
+            "pub-zlib:https://github.com/madler/zlib.git" \
+            "c-cjson:https://github.com/DaveGamble/cJSON.git" \
+            "c-lz4:https://github.com/lz4/lz4.git" \
+            "c-klib:https://github.com/attractivechaos/klib.git" \
+            "c-curl:https://github.com/curl/curl.git" \
+            "pub-raylib:https://github.com/raysan5/raylib.git" \
+            "pub-nlohmann-json:https://github.com/nlohmann/json.git" \
+            "cpp-fmt:https://github.com/fmtlib/fmt.git" \
+            "cpp-spdlog:https://github.com/gabime/spdlog.git" \
+            "cpp-imgui:https://github.com/ocornut/imgui.git" \
+            "cpp-simdjson:https://github.com/simdjson/simdjson.git" \
+            "cpp-ggml:https://github.com/ggml-org/ggml.git" \
+            "pub-ninja:https://github.com/ninja-build/ninja.git" \
+            "pub-luau:https://github.com/luau-lang/luau.git" \
+            "pub-dx-headers:https://github.com/microsoft/DirectX-Headers.git" \
+            "gpu-vulkan-hdr:https://github.com/KhronosGroup/Vulkan-Headers.git" \
+            "gpu-opencl-hdr:https://github.com/KhronosGroup/OpenCL-Headers.git" \
+            "pub-onetrueawk:https://github.com/onetrueawk/awk.git" \
+            "pub-llm-c:https://github.com/karpathy/llm.c.git" \
+            "owner-kernelpatch:https://github.com/Shatoshinakamoto/KernelPatch.git"; do
+            name="${pair%%:*}"; url="${pair#*:}"
+            git clone --depth 1 --single-branch "$url" "$RUNNER_TEMP/corpus/$name" || echo "::warning::clone failed $name"
+          done
+
+      - name: Run nexus-polycc Wave 2 replay on Linux POSIX glibc
+        run: python3 tools/polycc_profiles/corpus_wave2_cpp.py "$RUNNER_TEMP/corpus" | tee "$RUNNER_TEMP/linux-polycc-wave2.json"
+
+      - name: Upload Linux polycc replay artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-polycc-wave2-report
+          path: |
+            ${{ runner.temp }}/elf-abi-smoke.json
+            ${{ runner.temp }}/linux-polycc-wave2.json
