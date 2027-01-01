@@ -1,0 +1,7 @@
+verdict: pass
+exit_code: 0
+duration_s: 4.770
+passed: 34
+failed: 9
+skipped: 0
+summary: Parallelized 22 C + 21 C++17 checks (max_workers<=8) and added ':' fast-skip in normalize_sarif (BEFORE: 15.654s in 2027-01-01_093709Z_corpus-wave3-20per_b3c0997)

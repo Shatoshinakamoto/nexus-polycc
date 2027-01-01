@@ -1,16 +1,19 @@
-# Builds and publishes the pushed commit. The previous release's compiler builds FTLC from src/ (g++ when there is
-# none or it fails); FTLC must then build itself to the same bytes, then the tools (FTL TS, ts/), and match every
-# SHA-256 in checksums.txt.
+# Upstream release workflow from rysana-os/ftlc — disabled on push in the Shatoshinakamoto/nexus-polycc fork.
+# Rationale: (1) upstream freezes checksums.txt to ftlc-0.5.10-src.tar.gz, and (2) publishing releases titled
+# "FTLC <version>" or named ftlc-* / ftl-ts-* violates Rysana, Inc.'s trademark on "FTLC".
+# Re-target to nexus-polycc artifacts/checksums before enabling automatic publishing.
 name: release
 on:
-  push:
-    branches: [master]
   workflow_dispatch:
+    inputs:
+      confirm_upstream_only:
+        description: "Set to 'yes' only when intentionally replaying upstream-archived artifacts"
+        required: false
+        default: "no"
 permissions: {}
 concurrency: {group: release, queue: max}
 jobs:
-  # The version, and whether it is already published (then there is nothing to do). A draft does not count: a
-  # create that failed midway leaves one, and the release job replaces it.
+  # Guard job prevents accidental upstream-branded FTLC release creation from the fork.
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -20,6 +23,11 @@ jobs:
       version: ${{ steps.version.outputs.version }}
       released: ${{ steps.released.outputs.released }}
     steps:
+      - name: Fork trademark & checksum gate
+        if: ${{ vars.ALLOW_UPSTREAM_FTLC_RELEASE != 'true' }}
+        run: |
+          echo "::error::Upstream FTLC release.yml is disabled in Shatoshinakamoto/nexus-polycc (frozen ftlc-0.5.10 checksums + Rysana FTLC trademark). Use a retargeted nexus-polycc release workflow."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

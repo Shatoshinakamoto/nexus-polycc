@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import argparse
 import collections
+import concurrent.futures
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -119,13 +121,17 @@ def run_wave3(corpus_dir: Path, out_md: Path) -> dict[str, Any]:
 
     c_results = []
     if clang and gcc:
+        c_jobs = []
         for rdir in c_repos:
             src, inc = _find_header_or_c(rdir, (".h",))
-            if not src or not inc:
-                continue
+            if src and inc:
+                c_jobs.append((rdir, src, inc))
+
+        def _do_c(job: tuple[Path, Path, Path]) -> dict[str, Any]:
+            rdir, src, inc = job
             r_cl = _run_header_check(clang, "-std=c11", src, inc)
             r_gc = _run_header_check(gcc, "-std=c11", src, inc)
-            c_results.append({
+            return {
                 "repo": rdir.name,
                 "file": src.relative_to(rdir).as_posix(),
                 "clang_rc": r_cl["rc"], "clang_ms": r_cl["ms"],
@@ -133,23 +139,35 @@ def run_wave3(corpus_dir: Path, out_md: Path) -> dict[str, Any]:
                 "parity": (r_cl["rc"] == 0) == (r_gc["rc"] == 0),
                 "sarif_valid": r_cl["sarif_valid"] and r_gc["sarif_valid"],
                 "diag_cats": sorted(set(r_cl["diag_categories"] + r_gc["diag_categories"])),
-            })
+            }
+
+        workers = max(2, min(8, os.cpu_count() or 4))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            c_results = sorted(ex.map(_do_c, c_jobs), key=lambda r: r["repo"])
 
     cpp_results = []
     if clangxx:
+        cpp_jobs = []
         for rdir in cpp_repos:
             src, inc = _find_header_or_c(rdir, (".hpp", ".h"))
-            if not src or not inc:
-                continue
+            if src and inc:
+                cpp_jobs.append((rdir, src, inc))
+
+        def _do_cpp(job: tuple[Path, Path, Path]) -> dict[str, Any]:
+            rdir, src, inc = job
             r_cx = _run_header_check(clangxx, "-std=c++17", src, inc)
-            cpp_results.append({
+            return {
                 "repo": rdir.name,
                 "file": src.relative_to(rdir).as_posix(),
                 "clangxx_rc": r_cx["rc"], "clangxx_ms": r_cx["ms"],
                 "sarif_valid": r_cx["sarif_valid"],
                 "sarif_results": r_cx["sarif_results"],
                 "diag_cats": r_cx["diag_categories"],
-            })
+            }
+
+        workers = max(2, min(8, os.cpu_count() or 4))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            cpp_results = sorted(ex.map(_do_cpp, cpp_jobs), key=lambda r: r["repo"])
 
     c_pass = sum(1 for r in c_results if r["clang_rc"] == 0 and r["gcc_rc"] == 0)
     c_parity = sum(1 for r in c_results if r["parity"])

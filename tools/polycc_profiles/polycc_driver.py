@@ -194,6 +194,8 @@ def normalize_sarif(raw_text: str, tool_name: str = "nexus-polycc") -> dict[str,
         raise ValueError("tool_name must not use trademarked upstream brand")
     results: list[dict[str, Any]] = []
     for line in raw_text.splitlines():
+        if ":" not in line:
+            continue
         m = DIAG_RE.match(line.strip())
         if not m:
             continue

@@ -1,6 +1,6 @@
 # nexus-polycc
 
-**A trademark-safe polyglot fast-check compiler driver, diagnostic normalizer, and ABI/parity verification harness — built to work alongside [`BloodV2`](https://github.com/Shatoshinakamoto/BloodV2) under Route C.**
+**A trademark-safe polyglot fast-check compiler driver, diagnostic normalizer, and ABI/parity verification harness — built to work alongside [`nexus-blood`](https://github.com/Shatoshinakamoto/nexus-blood) (formerly `BloodV2`) under Route C.**
 
 > [!IMPORTANT]
 > **Fork & Trademark Notice:** `nexus-polycc` (`Shatoshinakamoto/nexus-polycc`, **MIT + runtime exception**) is a public fork of [`rysana-os/ftlc`](https://github.com/rysana-os/ftlc) (Copyright (c) 2026 Rysana, Inc.), **renamed to respect Rysana, Inc.'s trademark on `"FTLC"`**. Automated CI ([`brand-leak-gate.yml`](.github/workflows/brand-leak-gate.yml)) enforces this boundary on every PR.
@@ -135,7 +135,7 @@ Measured directly via `clang` / `clang++ -fsyntax-only` on the Wave 2 corpus:
 
 ## Route C: Shared Corpus with `BloodV2`
 
-`nexus-polycc` intentionally validates the **20 C/C++/CUDA/GPU/build/kernel repos** from the exact same **482-repo Wave 2 corpus** scanned by [`Shatoshinakamoto/BloodV2`](https://github.com/Shatoshinakamoto/BloodV2):
+`nexus-polycc` intentionally validates the **20 C/C++/CUDA/GPU/build/kernel repos** from the exact same **482-repo Wave 2 corpus** scanned by [`Shatoshinakamoto/nexus-blood`](https://github.com/Shatoshinakamoto/nexus-blood) (formerly `BloodV2`):
 - **C/C++/CUDA/GPU/build/kernel repos** → `nexus-polycc` (`compile_commands.json`, SARIF 2.1.0, `PE/COFF` & `ELF64` ABI parity).
 - **Non-C/C++ ecosystems** (`python`, `rust`, `go`, `ts`, `java`, `csharp`, `lean4`, `haskell`, `verilog`, etc.) → `BloodV2` (`workspace_setup.py` v3, `shadow_workspace.py`, `bv2_debug.py`, 20-target `BV2-IR v1` emitter) or each ecosystem's native Tier-0 checker.
 
