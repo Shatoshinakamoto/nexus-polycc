@@ -94,9 +94,9 @@ Aligned with `Route C`, `ROUTE-C-RED-TEAM-ALL-LANGUAGES-PHILOSOPHY-AND-BLACK-HOL
 | `PCC-ENT-08` | Live `ftlc` binary cold/warm benchmark vs `clang`/`gcc`/`msvc` across `P2P-AI-Distributed/CPP` & 13-lib suite recorded in `HistoryTest/` (Win11 + Linux) | Benchmark / HW | planned |
 | `PCC-ENT-09` | Resolve/document `ftl-ts` Windows gap (track upstream Windows port vs `tsc --incremental`/`oxc` fallback; verify case-sensitivity & no silent skipped files) | Route C R5 / Win | planned |
 | `PCC-ENT-10` | Track & isolate closed-world C/C++ limitations (complex macro pollution, C++20 `.bmi` staleness, ODR/templates, prebuilt `.o` linking) with explicit SARIF errors | Route C R1/R3 | planned |
-| `PCC-ENT-11` | Backfill explicit `"dev_check_only": true` boolean key on all 7 Phase 1 experimental profiles in `compiler-profiles-v1.json` (removing implied-only check) | Schema Tightening | planned |
+| `PCC-ENT-11` | Backfill explicit `"dev_check_only": true` boolean key on all 7 Phase 1 experimental profiles in `compiler-profiles-v1.json` (removing implied-only check) | Schema Tightening | done (25/25 experimental verified) |
 | `PCC-ENT-12` | End-to-end `bv2-to-polycc-c23-v1` parity across all 20 `BV2-IR` sample modules + `release_mode=True` hard-block test | Route C Phase 2 | planned |
-| `PCC-ENT-13` | Add `HistoryTest/` SHA-256 chain `verify` CI workflow check on every PR + clean-clone log tracking check | Enterprise QA | planned |
+| `PCC-ENT-13` | Add `HistoryTest/` SHA-256 chain `verify` CI workflow check on every PR + clean-clone log tracking check | Enterprise QA | done (`history-test-verify.yml`) |
 | `PCC-ENT-14` | Coverage-guided fuzzing (`>= 10M` runs on `polycc_driver`, `bv2_bridge`, and `compile_commands.json` parser, 0 crashes/OOMs) | Security / Fuzz | planned |
 | `PCC-ENT-15` | SLSA Level 3 provenance attestation + SPDX 3.0 / CycloneDX SBOM + automated `"FTLC"` trademark brand-leak CI gate | Supply Chain | planned |
 | `PCC-ENT-16` | Add `C++`/Go/`Rust` `Daemon Governor` & `sccache`/uncompressed-local-CAS integration spec (Black-Hole `M/G/1` + TBW limits) + compiler RSS measurement | HWOPT / Black-Hole | planned |
