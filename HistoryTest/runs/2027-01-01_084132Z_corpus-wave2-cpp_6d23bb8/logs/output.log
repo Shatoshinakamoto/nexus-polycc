@@ -1,0 +1,336 @@
+{
+  "ok": true,
+  "schema": "nexus-polycc.corpus-wave2-cpp.v1",
+  "llm_agent_credit": "Antigravity (Google DeepMind) \u2014 Gemini session executing Route C Wave 2",
+  "repos_in_matrix": 20,
+  "repos_passed": 17,
+  "repos_diagnostic_captured_sarif_valid": 2,
+  "repos_skipped": 1,
+  "repos_failed": 0,
+  "files_checked": 23,
+  "sarif_results_total": 21,
+  "results": [
+    {
+      "dir": "pub-zlib",
+      "commit": "3a4e51569cbd",
+      "status": "pass",
+      "files": [
+        {
+          "file": "adler32.c",
+          "rc": 0,
+          "cold_ms": 116.84,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        },
+        {
+          "file": "crc32.c",
+          "rc": 0,
+          "cold_ms": 419.18,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        },
+        {
+          "file": "zutil.c",
+          "rc": 0,
+          "cold_ms": 81.92,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "c-cjson",
+      "commit": "6d9f2443ab07",
+      "status": "pass",
+      "files": [
+        {
+          "file": "cJSON.c",
+          "rc": 0,
+          "cold_ms": 129.11,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "c-lz4",
+      "commit": "9ee3b8ac1043",
+      "status": "pass",
+      "files": [
+        {
+          "file": "lib/lz4.c",
+          "rc": 0,
+          "cold_ms": 545.46,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "c-klib",
+      "commit": "97a0fcb790b4",
+      "status": "pass",
+      "files": [
+        {
+          "file": "khash.h",
+          "rc": 0,
+          "cold_ms": 48.51,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        },
+        {
+          "file": "kvec.h",
+          "rc": 0,
+          "cold_ms": 43.78,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "c-curl",
+      "commit": "8674ee4e3d34",
+      "status": "pass",
+      "files": [
+        {
+          "file": "include/curl/curl.h",
+          "rc": 0,
+          "cold_ms": 625.89,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-raylib",
+      "commit": "2a87b533f519",
+      "status": "pass",
+      "files": [
+        {
+          "file": "src/raylib.h",
+          "rc": 0,
+          "cold_ms": 41.5,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-nlohmann-json",
+      "commit": "e6074a6306c7",
+      "status": "pass",
+      "files": [
+        {
+          "file": "single_include/nlohmann/json.hpp",
+          "rc": 0,
+          "cold_ms": 2029.51,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "cpp-fmt",
+      "commit": "d7148382a8d8",
+      "status": "pass",
+      "files": [
+        {
+          "file": "include/fmt/core.h",
+          "rc": 0,
+          "cold_ms": 104.36,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "cpp-spdlog",
+      "commit": "c8143c8df9ba",
+      "status": "pass",
+      "files": [
+        {
+          "file": "include/spdlog/spdlog.h",
+          "rc": 0,
+          "cold_ms": 2867.54,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "cpp-imgui",
+      "commit": "34e18a4b854a",
+      "status": "pass",
+      "files": [
+        {
+          "file": "imgui.h",
+          "rc": 0,
+          "cold_ms": 94.26,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "cpp-simdjson",
+      "commit": "e14847559bdd",
+      "status": "pass",
+      "files": [
+        {
+          "file": "singleheader/simdjson.h",
+          "rc": 0,
+          "cold_ms": 1501.09,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "cpp-ggml",
+      "commit": "f60c9ab38a8d",
+      "status": "pass",
+      "files": [
+        {
+          "file": "include/ggml.h",
+          "rc": 0,
+          "cold_ms": 53.88,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-ninja",
+      "commit": "c81aa3f9d465",
+      "status": "pass",
+      "files": [
+        {
+          "file": "src/util.cc",
+          "rc": 0,
+          "cold_ms": 1524.57,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        },
+        {
+          "file": "src/state.cc",
+          "rc": 0,
+          "cold_ms": 799.08,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-luau",
+      "commit": "658989e5a686",
+      "status": "pass",
+      "files": [
+        {
+          "file": "Common/include/Luau/Common.h",
+          "rc": 0,
+          "cold_ms": 48.21,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-dx-headers",
+      "commit": "364a2f4446b8",
+      "status": "pass",
+      "files": [
+        {
+          "file": "include/directx/dxgiformat.h",
+          "rc": 0,
+          "cold_ms": 46.13,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "gpu-vulkan-hdr",
+      "commit": "b32b336a4e54",
+      "status": "pass",
+      "files": [
+        {
+          "file": "include/vulkan/vulkan_core.h",
+          "rc": 0,
+          "cold_ms": 180.15,
+          "sarif_valid": true,
+          "sarif_results": 0,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "gpu-opencl-hdr",
+      "commit": "7bb4d0f409b4",
+      "status": "pass",
+      "files": [
+        {
+          "file": "CL/cl.h",
+          "rc": 0,
+          "cold_ms": 478.33,
+          "sarif_valid": true,
+          "sarif_results": 1,
+          "status": "pass"
+        }
+      ]
+    },
+    {
+      "dir": "pub-onetrueawk",
+      "commit": "72e9b56caddb",
+      "status": "diagnostic_captured",
+      "files": [
+        {
+          "file": "b.c",
+          "rc": 1,
+          "cold_ms": 110.57,
+          "sarif_valid": true,
+          "sarif_results": 10,
+          "status": "diagnostic_captured_sarif_valid"
+        }
+      ]
+    },
+    {
+      "dir": "pub-llm-c",
+      "commit": "f1e2ace65149",
+      "status": "diagnostic_captured",
+      "files": [
+        {
+          "file": "llmc/tokenizer.h",
+          "rc": 1,
+          "cold_ms": 108.07,
+          "sarif_valid": true,
+          "sarif_results": 10,
+          "status": "diagnostic_captured_sarif_valid"
+        }
+      ]
+    },
+    {
+      "dir": "owner-kernelpatch",
+      "commit": "833422c909ff",
+      "status": "skipped_freestanding_kbuild"
+    }
+  ]
+}
