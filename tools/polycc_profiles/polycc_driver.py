@@ -175,6 +175,10 @@ def ingest_compile_commands(entries: list[dict[str, Any]], mode: str = "dev-chec
             raise ValueError(f"compile_commands[{idx}] rejected unsafe directory: {directory!r}")
         prod_id = _classify_compiler(argv[0])
         is_release = any(a in _RELEASE_FLAGS for a in argv[1:])
+        if (mode == "production" or is_release) and prod_id == "polycc-fastcheck-c":
+            raise ValueError(
+                f"compile_commands[{idx}] refuses experimental profile for production/release mode with unrecognized compiler {argv[0]!r}"
+            )
         selected_profile = prod_id if (mode == "production" or is_release) else "polycc-fastcheck-c"
         fallback_used = selected_profile != "polycc-fastcheck-c"
         out.append({

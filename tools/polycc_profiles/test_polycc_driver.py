@@ -83,6 +83,10 @@ class PolyccDriverTest(unittest.TestCase):
                 ingest_compile_commands([{"file": "a.c", "arguments": ["clang", bad_arg, "a.c"]}])
         with self.assertRaises(ValueError):
             ingest_compile_commands([{"file": "a.c", "arguments": ["clang", "a.c; rm -rf /"]}])
+        with self.assertRaises(ValueError):
+            ingest_compile_commands([{"file": "a.c", "arguments": ["cc", "-c", "a.c"]}], mode="production")
+        with self.assertRaises(ValueError):
+            ingest_compile_commands([{"file": "a.c", "arguments": ["cc", "-O2", "-c", "a.c"]}], mode="dev-check")
 
     def test_sarif_normalization_and_brand_guard(self) -> None:
         raw = "\n".join([

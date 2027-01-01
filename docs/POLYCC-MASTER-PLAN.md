@@ -84,19 +84,19 @@ Aligned with `Route C`, `ROUTE-C-RED-TEAM-ALL-LANGUAGES-PHILOSOPHY-AND-BLACK-HOL
 
 | ID | Scope & Production/Enterprise Exit Criterion | Pillar / Gate | Status |
 |---|---|---|---|
-| `PCC-ENT-01` | Real-project `compile_commands.json` differential replay on **SQLite**, **curl**, **zlib**, and **Linux Kbuild** freestanding slice (0 false negatives on hard errors) | Differential QA | planned |
+| `PCC-ENT-01` | Real-project `compile_commands.json` differential replay on **SQLite**, **curl**, **zlib**, and **Linux Kbuild** freestanding slice (0 false negatives on hard errors) | Differential QA | partial (`compile_commands_replay.py` 4-profile synthetic differential slice tested; full upstream SQLite/curl/zlib/Kbuild snapshots CI-pending) |
 | `PCC-ENT-02` | ELF (`elf32`/`elf64`) ABI & structural parity check via `readelf`/`llvm-objdump`/`abidiff` vs `gcc`/`clang` | ABI Parity | done (`elf_abi_smoke.py`) |
 | `PCC-ENT-03` | PE/COFF (`Win32`/`Win64`) ABI & export parity check via `llvm-readobj`/`dumpbin` vs `msvc`/`clang` | ABI Parity / Win | done (`pe_abi_smoke.py`) |
-| `PCC-ENT-04` | Mach-O (`arm64`/`x86_64`) load-command & ABI parity check via `otool`/`codesign --verify` | ABI Parity / macOS | planned |
-| `PCC-ENT-05` | Wasm (`wasm32`) validation & behavioral parity via `wasm-validate`/`wasmtime` | ABI Parity | planned |
-| `PCC-ENT-06` | DWARF v4/v5 (`llvm-dwarfdump --verify`, `>=99%` line-table match) & CodeView/PDB (`llvm-pdbutil`) debug fidelity gates | Debug Fidelity | planned |
+| `PCC-ENT-04` | Mach-O (`arm64`/`x86_64`) load-command & ABI parity check via `otool`/`codesign --verify` | ABI Parity / macOS | partial (`binary_and_debug_gates.py` Mach-O 64 `0xFEEDFACF`/`0xCFFAEDFE` header/load-command validator tested; live macOS `otool`/`codesign --verify` HW-pending) |
+| `PCC-ENT-05` | Wasm (`wasm32`) validation & behavioral parity via `wasm-validate`/`wasmtime` | ABI Parity | partial (`binary_and_debug_gates.py` Wasm32 section/ABI validator tested; live `wasm-validate`/`wasmtime` CI-pending) |
+| `PCC-ENT-06` | DWARF v4/v5 (`llvm-dwarfdump --verify`, `>=99%` line-table match) & CodeView/PDB (`llvm-pdbutil`) debug fidelity gates | Debug Fidelity | partial (`binary_and_debug_gates.py` DWARF v4/v5 & CodeView/PDB MSF 7.00 gates + graceful host-tool probing tested; full cross-compiler line-table benchmark CI-pending) |
 | `PCC-ENT-07` | Full offline JSON Schema validation for emitted **SARIF 2.1.0** + deduplicated top-K root-cause slicer (Black-Hole `C_loop` `D` reduction) | Diagnostics | done (`sarif_gate.py`) |
 | `PCC-ENT-08` | Live `ftlc` binary cold/warm benchmark vs `clang`/`gcc`/`msvc` across `P2P-AI-Distributed/CPP` & 13-lib suite recorded in `HistoryTest/` (Win11 + Linux) | Benchmark / HW | planned |
 | `PCC-ENT-09` | Resolve/document `ftl-ts` Windows gap (track upstream Windows port vs `tsc --incremental`/`oxc` fallback; verify case-sensitivity & no silent skipped files) | Route C R5 / Win | done (`closed_world_detector.py`) |
 | `PCC-ENT-10` | Track & isolate closed-world C/C++ limitations (complex macro pollution, C++20 `.bmi` staleness, ODR/templates, prebuilt `.o` linking) with explicit SARIF errors | Route C R1/R3 | done (`closed_world_detector.py`) |
 | `PCC-ENT-11` | Backfill explicit `"dev_check_only": true` boolean key on all 7 Phase 1 experimental profiles in `compiler-profiles-v1.json` (removing implied-only check) | Schema Tightening | done (25/25 experimental verified) |
-| `PCC-ENT-12` | End-to-end `bv2-to-polycc-c23-v1` parity across all 20 `BV2-IR` sample modules + `release_mode=True` hard-block test | Route C Phase 2 | done (`bv2_c23_parity.py`) |
+| `PCC-ENT-12` | End-to-end `bv2-to-polycc-c23-v1` parity across all 20 `BV2-IR` sample modules + `release_mode=True` hard-block test | Route C Phase 2 | done (`bv2_c23_parity.py` with standalone embedded C23 fallback fixing Linux CI `53130018355`) |
 | `PCC-ENT-13` | Add `HistoryTest/` SHA-256 chain `verify` CI workflow check on every PR + clean-clone log tracking check | Enterprise QA | done (`history-test-verify.yml`) |
-| `PCC-ENT-14` | Coverage-guided fuzzing (`>= 10M` runs on `polycc_driver`, `bv2_bridge`, and `compile_commands.json` parser, 0 crashes/OOMs) | Security / Fuzz | planned |
-| `PCC-ENT-15` | SLSA Level 3 provenance attestation + SPDX 3.0 / CycloneDX SBOM + automated `"FTLC"` trademark brand-leak CI gate | Supply Chain | partial (`brand_leak_gate.py`; SLSA/SBOM planned) |
+| `PCC-ENT-14` | Coverage-guided fuzzing (`>= 10M` runs on `polycc_driver`, `bv2_bridge`, and `compile_commands.json` parser, 0 crashes/OOMs) | Security / Fuzz | partial (`fuzz_polycc_contracts.py` deterministic 5,000-case unit gate + `--iterations` CLI tested; `>=10M` continuous coverage-guided fuzzing CI-pending) |
+| `PCC-ENT-15` | SLSA Level 3 provenance attestation + SPDX 3.0 / CycloneDX SBOM + automated `"FTLC"` trademark brand-leak CI gate | Supply Chain | partial (`brand_leak_gate.py` + `sbom_slsa_provenance.py` CycloneDX 1.5, SPDX 3.0, unsigned SLSA v1.0 statement tested; ephemeral CI OIDC signing for L3 pending) |
 | `PCC-ENT-16` | Add `C++`/Go/`Rust` `Daemon Governor` & `sccache`/uncompressed-local-CAS integration spec (Black-Hole `M/G/1` + TBW limits) + compiler RSS measurement | HWOPT / Black-Hole | done (`daemon_governor_spec.py`) |
