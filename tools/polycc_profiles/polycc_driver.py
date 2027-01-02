@@ -16,6 +16,7 @@ import posixpath
 import re
 import shlex
 import shutil
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -830,7 +831,18 @@ def normalize_sarif(raw_text: str, tool_name: str = "nexus-polycc") -> dict[str,
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="nexus-polycc Phase 1 profile & SARIF driver")
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    mode_group = ap.add_mutually_exclusive_group()
+    mode_group.add_argument(
+        "--audit-anti-thrash",
+        metavar="PATH_OR_JSON",
+        help="Run NXH-W12-04 static/trace anti-thrash & prefetch auditor on a file path or inline JSON",
+    )
+    mode_group.add_argument(
+        "--upstream-063-ledger",
+        action="store_true",
+        help="Emit upstream 0.6.3 dev-check-only MIT + runtime-exception capability ledger JSON",
+    )
+    sub = ap.add_subparsers(dest="cmd", required=False)
     p_vp = sub.add_parser("validate-profiles")
     p_vp.add_argument("--all-profiles", action="store_true", help="Validate all 3 profile JSON files together")
     sub.add_parser("detect-host")
@@ -848,6 +860,28 @@ def main() -> int:
     p_scan = sub.add_parser("scan-body")
     p_scan.add_argument("input", type=Path)
     args = ap.parse_args()
+
+    if args.audit_anti_thrash is not None or args.upstream_063_ledger:
+        if args.cmd is not None:
+            ap.error("cannot combine top-level flag with subcommand")
+        here = str(Path(__file__).resolve().parent)
+        if here not in sys.path:
+            sys.path.insert(0, here)
+        import wave_n11_upstream_063_and_anti_thrash as n11
+
+        if args.upstream_063_ledger:
+            print(json.dumps(n11.build_upstream_063_ledger(), indent=2))
+            return 0
+        try:
+            report = n11.audit_anti_thrash_input(args.audit_anti_thrash)
+        except ValueError as exc:
+            print(json.dumps({"ok": False, "item": "NXH-W12-04", "error": str(exc)}, indent=2))
+            return 2
+        print(json.dumps(report, indent=2))
+        return 0 if report["ok"] else 1
+
+    if args.cmd is None:
+        ap.error("one of --audit-anti-thrash, --upstream-063-ledger, or a subcommand is required")
 
     if args.cmd == "validate-profiles":
         if args.all_profiles:
